@@ -566,13 +566,31 @@ input[type=checkbox] { accent-color: #826449; }
 .compact-workbench .scheme-editor .member-actions { overflow: visible; }
 .compact-workbench .scheme-editor.member-view-list .scheme-member { grid-template-columns: minmax(75px,1fr) 75px auto; }
 .compact-workbench .scheme-editor.member-view-list .member-actions { grid-column: 3; }
-.compact-workbench .scheme-editor.member-view-cards .scheme-members { display: grid; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); align-content: start; gap: 10px; padding: 2px; }
-.compact-workbench .scheme-editor.member-view-cards .scheme-member { display: grid; grid-template-columns: minmax(0,1fr) 76px; grid-template-rows: auto 20px 30px; gap: 6px; height: 142px; min-height: 142px; padding: 12px; border: 1px solid #e2d7c6; border-radius: 6px; background: #fcf8f0; }
-.compact-workbench .scheme-editor.member-view-cards .scheme-member>div:first-child { grid-column: 1; grid-row: 1; }
-.compact-workbench .scheme-editor.member-view-cards .scheme-member strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.compact-workbench .scheme-editor.member-view-cards .member-size { display: block; grid-column: 2; grid-row: 1; text-align: right; }
-.compact-workbench .scheme-editor.member-view-cards .scheme-member>.member-status { display: block; grid-column: 1/-1; grid-row: 2; }
-.compact-workbench .scheme-editor.member-view-cards .member-actions { grid-column: 1/-1; grid-row: 3; }
+/* Compact member cards keep only the frequent actions on the surface. */
+.compact-workbench .scheme-editor.member-view-cards .scheme-members{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));align-content:start;gap:10px;padding:2px}
+.compact-workbench .scheme-editor.member-view-cards .scheme-member{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:22px 18px 32px;gap:6px;align-content:center;height:112px;min-height:112px;padding:12px 14px;border:1px solid #e7dfd1;border-radius:10px;background:#fdfbf6;box-shadow:none;transition:background .15s,border-color .15s}
+.compact-workbench .scheme-editor.member-view-cards .scheme-member:hover{border-color:#cebea6;background:#fffdf8}
+.compact-workbench .scheme-editor.member-view-cards .scheme-member.focused{border-color:#aebba3;background:#f1f3eb;box-shadow:0 0 0 1px #aebba333}
+.compact-workbench .scheme-editor.member-view-cards .member-card-heading{grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;overflow:hidden}
+.compact-workbench .scheme-editor.member-view-cards .member-card-heading strong{min-width:0;flex:1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact-workbench .scheme-editor.member-view-cards .member-status{display:block;flex:none;max-width:52%;font-size:11px;line-height:20px;color:#92846f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact-workbench .scheme-editor.member-view-cards .member-status.live{color:#5c7d62}
+.compact-workbench .scheme-editor.member-view-cards .member-status.starting{color:#a2814c}
+.compact-workbench .scheme-editor.member-view-cards .member-card-meta,.compact-workbench .scheme-editor.member-view-cards .member-card-error{grid-column:1;grid-row:2;display:flex;align-items:center;gap:6px;font-size:11px;color:#9a8b76;min-width:0;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-card-meta .member-card-server{min-width:0;overflow:hidden;text-overflow:ellipsis}.member-card-meta i{font-style:normal;color:#bdb09b}.member-card-meta .member-card-size{flex:none;font-variant-numeric:tabular-nums}
+.compact-workbench .scheme-editor.member-view-cards .member-card-error{display:block;color:#a45c46}
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions{grid-column:1;grid-row:3;display:flex;align-items:center;gap:6px;overflow:visible}
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions button{font-size:12px;line-height:18px;min-height:30px;padding:5px 11px;border-radius:6px}
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-start{border:0;background:transparent;color:#79634a}
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-start:hover:not(:disabled){border:0;background:#eae3d580}
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-close{border-color:transparent;background:transparent;color:#9a6d58;padding-left:8px;padding-right:8px}
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-close:hover:not(:disabled){background:#f3e6dc}
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-card-more{margin-left:auto;width:30px;padding:1px 4px;border-color:transparent;background:transparent;color:#998b77;font-size:20px}
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-card-more:hover{background:#eee7db;color:#6b573f}
+.member-card-menu{position:fixed;inset:auto;margin:0;width:156px;padding:6px;border:1px solid #ded3c0;border-radius:9px;background:#fffcf6;color:#65533f;box-shadow:0 9px 28px #4b3a2726}
+.member-card-menu>button{display:block;width:100%;border:0;border-radius:5px;background:transparent;color:inherit;text-align:left;font:12px/20px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;min-height:34px;padding:7px 10px;cursor:pointer}
+.member-card-menu>button:hover:not(:disabled){background:#f0e9dd}.member-card-menu>button:disabled{opacity:.45;cursor:default}.member-card-menu>.member-card-remove{color:#a06750}
+.member-card-menu>button:focus-visible{outline:2px solid #a5b49a;outline-offset:-2px}
 .compact-workbench .scheme-editor.member-view-table .scheme-member,
 .member-table-head { display: grid; grid-template-columns: minmax(85px,1fr) minmax(90px,1fr) 75px 75px 200px; column-gap: 8px; min-width: 580px; align-items: center; }
 .compact-workbench .scheme-editor.member-view-table .scheme-member { min-height: 44px; padding: 7px; }
@@ -754,3 +772,47 @@ html,body,#app{height:100%;min-height:0;overflow:hidden}
 .role-scroll,.task-list,.overview-table,.shop-scroll,.dojo-scroll,.plan-list,.scheme-members,.groups{overscroll-behavior:contain}
 
 .plan-save-status{font-size:11px;font-weight:400;color:var(--muted);margin-left:8px;white-space:nowrap}.plan-save-error{font-size:12px;line-height:1.7;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plan-save-error button{font-size:12px;padding:4px 9px}
+
+/* Last observed role shutdown shares the existing status space. */
+.member-offline-inline{display:none}
+.member-view-list .scheme-member .member-offline-inline{display:inline;margin-left:6px;color:#8d7d66;font-size:11px}
+.management-page .role-row .status.offline{min-width:0;white-space:nowrap;color:#8c7c65}
+.management-page .role-row .status.offline>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.management-page .role-row .status.offline>i{flex:none}
+.scheme-editor.member-view-table .scheme-member>.member-status{min-width:0;overflow-wrap:anywhere}
+
+/* Card actions use the same small icon targets with descriptive tooltips. */
+.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-icon-button,.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-card-more{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;padding:0;flex:none}
+.member-card-actions .member-action-icon{display:block;width:17px;height:17px;pointer-events:none}
+.member-action-spinner{animation:member-action-spin 1s linear infinite}
+@keyframes member-action-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.member-action-spinner{animation:none}}
+
+/* All scheme member views share quiet, borderless icon actions. */
+.compact-workbench .scheme-editor .scheme-members .member-icon-button,.compact-workbench .scheme-editor.member-view-cards .member-card-actions .member-card-more{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:30px;min-height:30px;margin-top:0;margin-bottom:0;padding:0;border:0;background:transparent;box-shadow:none;border-radius:5px;color:#8a7963}
+.compact-workbench .scheme-editor .scheme-members .member-icon-button:hover:not(:disabled){background:#eae3d580;border:0;color:#66523a}
+.compact-workbench .scheme-editor .scheme-members .member-close:hover:not(:disabled),.compact-workbench .scheme-editor .scheme-members .member-remove:hover:not(:disabled){color:#a26850;background:#f1e4d980}
+.compact-workbench .scheme-editor .scheme-members .member-icon-button:disabled{opacity:.3;cursor:default}
+.compact-workbench .scheme-editor .scheme-members .member-icon-button:focus-visible,.compact-workbench .scheme-editor.member-view-cards .member-card-more:focus-visible{outline:2px solid #a8b49d;outline-offset:1px}
+.scheme-member .member-action-icon{display:block;width:17px;height:17px;pointer-events:none}
+.compact-workbench .scheme-editor.member-view-table .scheme-member,.member-table-head{grid-template-columns:minmax(85px,1fr) minmax(90px,1fr) 75px 75px 144px}
+
+/* The icon rail preserves the same navigation targets and returns content space. */
+.sidebar-nav-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-height:28px}
+.sidebar-nav-heading>.nav-caption{margin:0 0 0 12px}
+.sidebar .sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;min-height:28px;padding:0;border:0;border-radius:5px;background:transparent;color:#99866d;flex:none}
+.sidebar .sidebar-toggle:hover{background:#d9cbb340;color:#6e5840}.sidebar-toggle svg{width:18px;height:18px}.sidebar-toggle svg.collapsed{transform:rotate(180deg)}
+.sidebar-update-icon{display:none}
+:root .shell.compact-workbench.sidebar-collapsed>.sidebar{width:60px!important;padding:20px 8px!important}
+:root .shell.compact-workbench.sidebar-collapsed>.main{margin-left:60px!important}
+:root .shell.compact-workbench.sidebar-collapsed>.settings-inline{left:60px!important}
+.shell.sidebar-collapsed{--launcher-sidebar-width:60px}
+.shell.sidebar-collapsed .sidebar .brand{justify-content:center;padding:0;gap:0;margin-bottom:16px}
+.shell.sidebar-collapsed .sidebar .brand-icon{width:34px;height:34px}
+.shell.sidebar-collapsed .sidebar .brand>div,.shell.sidebar-collapsed .nav-caption,.shell.sidebar-collapsed .nav-label,.shell.sidebar-collapsed .nav-item>b,.shell.sidebar-collapsed .nav-item>em,.shell.sidebar-collapsed .nav-reminder-count,.shell.sidebar-collapsed .sidebar-bottom>p,.shell.sidebar-collapsed .sidebar-bottom>small{display:none}
+.shell.sidebar-collapsed .sidebar-nav-heading{justify-content:center;gap:0;margin-bottom:12px}
+:root .shell.compact-workbench.sidebar-collapsed .sidebar .nav-item{justify-content:center;width:44px;min-height:44px;padding:0;gap:0}
+.shell.sidebar-collapsed .sidebar-bottom{padding-top:16px;display:flex;justify-content:center}
+.shell.sidebar-collapsed .sidebar-bottom .update-available{width:32px;height:32px;padding:6px;margin:0;border:0;background:transparent}
+.shell.sidebar-collapsed .sidebar-update-icon{display:block;width:20px;height:20px}
+.shell.sidebar-collapsed .update-available>span{display:none}

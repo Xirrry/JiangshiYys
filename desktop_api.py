@@ -50,6 +50,8 @@ class DesktopApi:
         self._children = []
         self._group_frames=None
         self._window_inventory={}
+        self._role_activity=None
+        self._observed_role_processes={}
         self._regular_children=[]
         self._regular_cancel=threading.Event()
         self._regular_status={'active':False,'done':0,'total':0,'results':[]}
@@ -75,7 +77,33 @@ class DesktopApi:
     def _config(self):
         cfg = self._app.read_json(self._app.CONFIG, {'game': 'D:/Game/yys', 'accounts': [], 'pending': []})
         cfg.setdefault('pending', [])
+        # Fail closed for new installations and older configurations.
+        cfg['green_mode'] = cfg.get('green_mode') is not False
         return cfg
+
+    def _green_mode_enabled(self):
+        return self._config().get('green_mode') is not False
+
+    def _require_data_access(self):
+        if self._green_mode_enabled():
+            raise ValueError('绿玩模式已关闭读取和注入功能，可在工具与设置的使用模式中切换')
+
+    def _set_green_mode(self, p):
+        enabled = p.get('enabled')
+        if type(enabled) is not bool:
+            raise ValueError('绿玩模式开关必须为布尔值')
+        cfg = self._config()
+        if enabled and cfg['green_mode'] is False:
+            job = getattr(self, '_data_read_job', None)
+            if self._mail_reading or self._bounty_reading or self._shop_reading or getattr(self, '_read_entry_count', 0) or (job and job.get('state') == 'running'):
+                raise ValueError('请等待读取结束后再启用绿玩模式')
+            if any(x.get('phase') in ('starting', 'requesting', 'queued') for x in self._launch_status.values()):
+                raise ValueError('请等待启动结束后再切换使用模式')
+            if any(x.get('active') for x in self._proxy_routes().values()) or any(not session.process_ended() for session in self._device_sessions.values()):
+                raise ValueError('请先关闭使用代理或设备组件的游戏窗口，再启用绿玩模式')
+        cfg['green_mode'] = enabled
+        self._save(cfg)
+        return enabled
 
     def _save(self, cfg):
         if not self._backed_up and self._app.CONFIG.exists():
@@ -98,7 +126,74 @@ class DesktopApi:
         return ids
 
     def _state(self, key):
-        return self._app.read_json(self._app.account_folder(self._app.DATA / 'profiles', key) / 'running.json', {})
+        try:
+            value = self._app.read_json(self._app.account_folder(self._app.DATA / 'profiles', key) / 'running.json', {})
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    @staticmethod
+    def _role_process_identity(state):
+        pid, stamp = state.get('pid'), state.get('stamp')
+        if type(pid) is int and 0 < pid <= 0xffffffff and type(stamp) is int and stamp > 0:
+            return pid, stamp
+        return None
+
+    def _observe_role_activity(self, tracked):
+        """Record only exits witnessed by this launcher, tied to the exact process.
+
+        An old running.json first seen after a restart is not evidence of when
+        its game closed. Keeping the creation stamp with each saved exit also
+        prevents a previous session's offline clock from leaking into a new one.
+        """
+        path = self._root / 'data' / 'role-activity.json'
+        if self._role_activity is None:
+            try:
+                saved = self._app.read_json(path, {})
+                saved = saved.get('roles', {}) if isinstance(saved, dict) else {}
+            except (OSError, ValueError):
+                saved = {}
+            self._role_activity = {
+                key: value for key, value in saved.items()
+                if isinstance(key, str) and isinstance(value, dict)
+                and self._role_process_identity(value)
+                and type(value.get('last_closed_at')) is int and value['last_closed_at'] > 0
+            } if isinstance(saved, dict) else {}
+        states, changed = {}, False
+        for key, state in tracked.items():
+            state = state if isinstance(state, dict) else {}
+            identity = self._role_process_identity(state)
+            previous = self._observed_role_processes.get(key)
+            if previous != identity:
+                self._observed_role_processes.pop(key, None)
+            running, confirmed = False, False
+            if identity:
+                try:
+                    running = self._app.process_stamp(identity[0]) == identity[1]
+                    confirmed = True
+                except OSError:
+                    # Permission or kernel-query failure is not a witnessed exit.
+                    pass
+            if running:
+                self._observed_role_processes[key] = identity
+            elif confirmed and previous == identity:
+                self._observed_role_processes.pop(key, None)
+                self._role_activity[key] = {'pid': identity[0], 'stamp': identity[1],
+                                            'last_closed_at': int(time.time())}
+                changed = True
+            saved = self._role_activity.get(key, {})
+            closed_at = saved.get('last_closed_at') if confirmed and not running and self._role_process_identity(saved) == identity else None
+            states[key] = {'running': running, 'pid': state.get('pid'),
+                           'stamp': str(state['stamp']) if state.get('stamp') else None,
+                           'last_closed_at': closed_at}
+        if changed:
+            try:
+                self._app.write_json(path, {'version': 1, 'roles': self._role_activity})
+            except OSError:
+                # Keep the timestamp for this session; do not break window controls
+                # or rewrite the full file on every subsequent status poll.
+                self._note('离线时间已记录，但暂时无法保存到本机。')
+        return states
 
     def _running(self, state):
         try:
@@ -145,7 +240,7 @@ class DesktopApi:
         with self._lock:
             cfg = self._config()
             tracked = {a['id']: self._state(a['id']) for a in cfg['accounts'] + cfg['pending']}
-            states = {key:{'running':self._running(state),'pid':state.get('pid'),'stamp':str(state['stamp']) if state.get('stamp') else None} for key,state in tracked.items()}
+            states = self._observe_role_activity(tracked)
             devices = self._device_summaries(tracked)
             routes = self._proxy_routes()
             bound = {a['id'] for a in cfg['accounts']+cfg['pending'] if a.get('proxy_id')}
@@ -374,11 +469,16 @@ class DesktopApi:
                 states={k:{'pid':known[k]['pid'],'stamp':int(known[k]['stamp'])} for k in ids}
                 if action=='close':
                     if p.get('stop_regular') is True:self._regular_cancel.set()
+                    selected_processes={self._role_process_identity(state) for state in states.values()}
+                    tracked={role['id']:self._state(role['id']) for role in self._roles()}
+                    tracked={key:state for key,state in tracked.items() if self._role_process_identity(state) in selected_processes}
+                    self._observe_role_activity(tracked)
                     results=[]
                     for key in ids:
                         try:
                             window_layout.terminate_tracked(states[key]);results.append({'id':key,'ok':True})
                         except Exception as error:results.append({'id':key,'ok':False,'error':str(error)})
+                    self._observe_role_activity(tracked)
                     return {'ok':True,'data':{'results':results}}
                 if action=='place':
                     rects=p.get('rects',{})
@@ -398,7 +498,7 @@ class DesktopApi:
                         except Exception as error:results.append({'id':key,'ok':False,'error':str(error)})
                     return {'ok':True,'data':{'results':results}}
                 if action=='focus':
-                    window_layout.act(states[ids[0]],self._app.process_stamp,focus=True)
+                    self._focus_window(states[ids[0]])
                     return {'ok':True,'data':{}}
                 if action not in ('preview','apply'):raise ValueError('不支持的窗口操作')
                 screen=next((r for r in screens if r['id']==p.get('screen')),None)
@@ -432,13 +532,16 @@ class DesktopApi:
         p=payload or {}
         try:
             with self._lock:
+                if action == 'start':self._require_data_access()
+            with self._lock:
                 current=getattr(self,'_data_read_job',None)
                 if action=='status':
                     if not current or p.get('id')!=current['id']:raise ValueError('读取任务不存在，请刷新记录')
                     return {'ok':True,'data':copy.deepcopy(current)}
+                if action=='start':self._require_data_access()
                 if action!='start' or p.get('kind') not in ('checklist','shops'):raise ValueError('读取任务无效')
                 if self._updating:raise ValueError('正在安装更新，请稍后再试')
-                if current and current['state']=='running' or self._mail_reading or self._bounty_reading or self._shop_reading:raise ValueError('已有读取任务，请等待完成')
+                if current and current['state']=='running' or self._mail_reading or self._bounty_reading or self._shop_reading or getattr(self, '_read_entry_count', 0):raise ValueError('已有读取任务，请等待完成')
                 job={'id':uuid.uuid4().hex,'state':'running'}
                 self._data_read_job=job
                 kind=p['kind'];request=copy.deepcopy(p.get('request') or {})
@@ -455,10 +558,11 @@ class DesktopApi:
         p=payload or {};reading=False
         try:
             with self._lock:
+                if action == 'read':self._require_data_access()
                 if self._updating:raise ValueError('正在安装更新，请稍后再试')
                 store=weekly_shops.WeeklyShopStore(self._root)
                 if action=='read':
-                    if self._mail_reading or self._bounty_reading or self._shop_reading:raise ValueError('已有读取任务，请稍后再试')
+                    if self._mail_reading or self._bounty_reading or self._shop_reading or getattr(self, '_read_entry_count', 0):raise ValueError('已有读取任务，请稍后再试')
                     self._shop_reading=True;reading=True
                 if action=='display':
                     if self._shop_reading:raise ValueError('正在读取商店，请读取完成后保存显示选择')
@@ -477,10 +581,11 @@ class DesktopApi:
         p=payload or {};reading=False
         try:
             with self._lock:
+                if action == 'read':self._require_data_access()
                 if self._updating:raise ValueError('正在安装更新，请稍后再试')
                 store=task_checklist.ChecklistStore(self._root)
                 if action=='read':
-                    if self._mail_reading or self._bounty_reading or self._shop_reading:raise ValueError('已有读取任务，请等待完成')
+                    if self._mail_reading or self._bounty_reading or self._shop_reading or getattr(self, '_read_entry_count', 0):raise ValueError('已有读取任务，请等待完成')
                     self._bounty_reading=True;reading=True
             if action=='windows':
                 rows=window_layout.running_game_windows(role_reader.game_pids(),self._app.process_stamp)
@@ -545,13 +650,14 @@ class DesktopApi:
         reading = False
         try:
             with self._lock:
+                if action == 'read':self._require_data_access()
                 if self._updating:
                     raise ValueError('正在安装更新，请稍后再试')
                 if self._bounty_store is None:
                     self._bounty_store = bounty_tasks.BountyStore(self._root, self._app)
                 store = self._bounty_store
                 if action == 'read':
-                    if self._mail_reading or self._bounty_reading or self._shop_reading:
+                    if self._mail_reading or self._bounty_reading or self._shop_reading or getattr(self, '_read_entry_count', 0):
                         raise ValueError('已有游戏数据读取任务，请等待完成')
                     self._bounty_reading = True
                     reading = True
@@ -585,13 +691,14 @@ class DesktopApi:
         reading = False
         try:
             with self._lock:
+                if action in ('read', 'read_bonds'):self._require_data_access()
                 if self._updating:
                     raise ValueError('正在安装更新，请稍后再试')
                 if self._shop_store is None:
                     self._shop_store = mystery_shop.ShopStore(self._root, self._app)
                 store = self._shop_store
                 if action in ('read','read_bonds'):
-                    if self._mail_reading or self._bounty_reading or self._shop_reading:
+                    if self._mail_reading or self._bounty_reading or self._shop_reading or getattr(self, '_read_entry_count', 0):
                         raise ValueError('已有游戏数据读取任务，请等待完成')
                     self._shop_reading = True
                     reading = True
@@ -675,6 +782,7 @@ class DesktopApi:
         return envelope
 
     def _read_all_mail(self, p):
+        self._require_data_access()
         with self._lock:
             if self._updating:raise ValueError('正在安装更新，请稍后再试')
             if p.get('confirm') is not True:raise ValueError('请确认临时只读读取')
@@ -707,8 +815,13 @@ class DesktopApi:
                 self._mail_batch_progress.update(active=False)
 
     def blue_mail(self, action='list', payload=None):
-        p=payload or {}
+        p=payload or {};reserved=False
         try:
+            with self._lock:
+                if action in ('read', 'read_role', 'read_all'):
+                    self._require_data_access()
+                    if self._mail_reading or self._bounty_reading or self._shop_reading or getattr(self, '_read_entry_count', 0):raise ValueError('已有游戏数据读取任务，请稍后再试')
+                    self._read_entry_count=1;reserved=True
             expected_scope=None
             if action=='read_role':
                 if p.get('confirm') is not True:raise ValueError('请确认临时只读读取')
@@ -718,6 +831,7 @@ class DesktopApi:
                 action='read'
             if action=='read_all':return {'ok':True,'data':self._read_all_mail(p)}
             with self._lock:
+                if action=='read':self._require_data_access()
                 if self._updating:raise ValueError('正在安装更新，请稍后再试')
                 if action=='status':return {'ok':True,'data':copy.deepcopy(self._mail_batch_progress)}
                 if action=='archives':return {'ok':True,'data':self._blue.mail_archives(self._roles())}
@@ -755,6 +869,9 @@ class DesktopApi:
             finally:
                 with self._lock:self._mail_reading=False
         except Exception as error:return {'ok':False,'error':str(error)}
+        finally:
+            if reserved:
+                with self._lock:self._read_entry_count=0
 
     def blue_export(self, payload):
         try:
@@ -789,20 +906,20 @@ class DesktopApi:
         return result[0] if result else None
 
     def command(self, action, payload=None):
-        operations = {'game': self._game, 'device_profile': self._device_profile, 'device_check': self._device_check, 'detect_game': self._detect_game, 'delete_removed': self._delete_removed, 'inspect_removed': self._inspect_removed, 'game_preferences': self._game_preferences, 'group': self._group, 'save_plan': self._save_plan,
+        operations = {'green_mode': self._set_green_mode, 'game': self._game, 'device_profile': self._device_profile, 'device_check': self._device_check, 'detect_game': self._detect_game, 'delete_removed': self._delete_removed, 'inspect_removed': self._inspect_removed, 'game_preferences': self._game_preferences, 'group': self._group, 'save_plan': self._save_plan,
                       'delete_plan': self._delete_plan, 'window': self._window, 'preview': self._preview,
                       'arrange': self._arrange, 'restore': self._restore, 'close': self._close,
                       'start': self._start, 'add': self._add, 'read': self._read, 'confirm': self._confirm,
                       'scan_sync': self._scan_sync, 'sync': self._sync, 'reset_legacy': self._reset_legacy, 'role_meta': self._role_meta,
-                      'remove_roles': self._remove_roles, 'restore_role': self._restore_role, 'single_start': self._single_start, 'plan_order': self._plan_order, 'finish_close': self._finish_close, 'role_view': self._role_view, 'close_plan': self._close_plan, 'start_member': self._start_member, 'member_view': self._member_view, 'proxy_save': self._proxy_save, 'proxy_delete': self._proxy_delete, 'laoyu_restore': self._laoyu_restore, 'proxy_test': self._proxy_test, 'proxy_bind': self._proxy_bind, 'proxy_trial_start': self._proxy_trial_start, 'proxy_backend': self._proxy_backend, 'laoyu_probe': self._laoyu_probe, 'laoyu_sync': self._laoyu_sync, 'proxy_dns_test': self._proxy_dns_test, 'launch_preflight': self._launch_preflight}
+                      'remove_roles': self._remove_roles, 'restore_role': self._restore_role, 'single_start': self._single_start, 'plan_order': self._plan_order, 'finish_close': self._finish_close, 'role_view': self._role_view, 'close_plan': self._close_plan, 'start_member': self._start_member, 'member_view': self._member_view, 'nav_visibility': self._nav_visibility, 'sidebar_collapsed': self._sidebar_collapsed, 'proxy_save': self._proxy_save, 'proxy_delete': self._proxy_delete, 'laoyu_restore': self._laoyu_restore, 'proxy_test': self._proxy_test, 'proxy_bind': self._proxy_bind, 'proxy_trial_start': self._proxy_trial_start, 'proxy_backend': self._proxy_backend, 'laoyu_probe': self._laoyu_probe, 'laoyu_sync': self._laoyu_sync, 'proxy_dns_test': self._proxy_dns_test, 'launch_preflight': self._launch_preflight}
         try:
             if self._updating:
                 raise ValueError('正在准备更新，请完成或取消更新后再操作。')
             if action not in operations:
                 raise ValueError('不支持的操作')
-            if action in ('proxy_test', 'proxy_dns_test', 'laoyu_probe', 'laoyu_sync', 'detect_game', 'device_check'):
-                return {'ok': True, 'data': operations[action](payload or {})}
             with self._lock:
+                if action in ('read', 'confirm', 'device_profile', 'device_check') or action.startswith(('proxy_', 'laoyu_')):
+                    self._require_data_access()
                 return {'ok': True, 'data': operations[action](payload or {})}
         except Exception as error:
             return {'ok': False, 'error': str(error)}
@@ -866,6 +983,8 @@ class DesktopApi:
         return device_identity.new_profile()
 
     def _activate_device(self, key, role):
+        if self._green_mode_enabled():
+            return
         profile = device_identity.normalize(role.get('device_identity'))
         if not profile or not profile['enabled']:
             return
@@ -1074,6 +1193,7 @@ class DesktopApi:
         ids = self._ids(p['ids'])
         count = 0
         routes = self._proxy_routes()
+        self._observe_role_activity({key:self._state(key) for key in ids})
         for key in ids:
             trial = routes.get(key,{})
             try:
@@ -1096,6 +1216,7 @@ class DesktopApi:
                     count += 1
             except (OSError, ValueError):
                 pass
+        self._observe_role_activity({key:self._state(key) for key in ids})
         self._note(f'已请求关闭或取消 {count} 个角色' if p.get('force') else f'已向 {count} 个已跟踪窗口发送正常关闭请求')
         return count
 
@@ -1120,7 +1241,8 @@ class DesktopApi:
                     if current.get('request_id')!=options.get('request_id') or current.get('phase')=='cancelled':
                         return
                     role = next(a for a in self._roles() if a['id']==key)
-                    title = (role.get('nickname') or role.get('name','阴阳师')) + (' · '+role['server'] if role.get('server') else '')
+                    server = role.get('display_server') or role.get('server')
+                    title = (role.get('display_name') or role.get('nickname') or role.get('name','阴阳师')) + (' · '+server if server else '')
                     window_layout.act(self._state(key), self._app.process_stamp, title=title)
                     if options.get('single'):
                         ids, rects, work, frame = self._layout({**options,'ids':options.get('layout_ids',options['ids'])})
@@ -1129,7 +1251,7 @@ class DesktopApi:
                             for member in ids:
                                 try:window_layout.raise_tracked(self._state(member),self._app.process_stamp)
                                 except (OSError,ValueError):pass
-                    elif options.get('auto') and role.get('confirmed'):
+                    elif options.get('auto') and (role.get('confirmed') or self._has_display_name(role)):
                         self._arrange({**options,'ids':options.get('layout_ids',options['ids'])})
                     try:
                         self._activate_device(key, role)
@@ -1150,16 +1272,43 @@ class DesktopApi:
         webview.windows[0].destroy()
         return True
 
+    def _focus_window(self, state):
+        """Activate on the native UI thread that received the user's click.
+
+        pywebview runs bridge calls on worker threads. Windows may refuse a
+        worker's SetForegroundWindow even while the launcher's form is active.
+        Keep the PID/creation-time guard inside the dispatched operation.
+        """
+        result, failures = [], []
+        def activate():
+            try:
+                result.append(window_layout.act(state, self._app.process_stamp, focus=True))
+            except Exception as error:
+                failures.append(error)
+        try:
+            import webview
+        except ImportError:
+            native = None
+        else:
+            views = getattr(webview, 'windows', [])
+            native = getattr(views[0], 'native', None) if views else None
+        if native is not None and hasattr(native, 'Invoke'):
+            from System import Action
+            native.Invoke(Action(activate))
+        else:
+            activate()
+        if failures:
+            raise failures[0]
+        if not result:
+            raise ValueError('窗口定位未完成，请重试')
+        return result[0]
+
     def _reuse_running(self, key, options=None):
         options = options or {}
-        if options.get('settings'):
-            try:
-                members = options.get('layout_ids') or options.get('ids') or [key]
-                _, rects, _, _ = self._layout({**options, 'ids': members})
-                if key in rects:
-                    window_layout.act(self._state(key), self._app.process_stamp, rectangle=rects[key])
-            except (OSError, ValueError):
-                pass
+        # This path is the existing role's "locate window" action. Restore and
+        # activate the verified process without reapplying a scheme's geometry.
+        # Never claim focus succeeded if Windows rejected activation.
+        self._focus_window(self._state(key))
         self._launch_status[key] = {'phase': 'ready', 'error': '',
                                    **({'request_id': options['request_id']} if options.get('request_id') else {})}
         return {'id': key, 'focused': True, 'existing': True}
@@ -1202,14 +1351,15 @@ class DesktopApi:
         if not ids:
             raise ValueError('请先勾选角色')
         roles = {a['id']: a for a in self._roles()}
+        self._observe_role_activity({key:self._state(key) for key in ids})
         existing = [key for key in ids if self._running(self._state(key))]
         result = [self._reuse_running(key, p) for key in existing]
         ids = [key for key in ids if key not in existing]
         if not ids:
             return result
         self._launch_preflight({'ids': [key for key in p.get('layout_ids', ids) if not self._running(self._state(key))]})
-        if len(ids) > 1 and any(not roles[i].get('confirmed') for i in ids):
-            raise ValueError('待确认角色请一次只启动一个')
+        if len(ids) > 1 and any(not roles[i].get('confirmed') and not self._has_display_name(roles[i]) for i in ids):
+            raise ValueError('请先填写角色名称后再批量启动')
         game, exe = self._app.find_game(self._config()['game'])
         for key in ids:
             role = roles[key]
@@ -1230,18 +1380,48 @@ class DesktopApi:
                     result.append({'id': key, 'proxy': True, 'starting': True})
                     continue
                 child, profile = self._app.launch(game, exe, key, preferences)
+                self._observe_role_activity({key:self._state(key)})
                 self._children.append(child)
                 threading.Thread(target=self._title_later, args=(key, copy.deepcopy(p)), daemon=True).start()
-                self._note(f'已启动 {role.get("name", "新角色")}，PID {child.pid}')
+                self._note(f'已启动 {role.get("display_name") or role.get("nickname") or role.get("name", "新角色")}，PID {child.pid}')
                 result.append({'id': key, 'pid': child.pid, 'pending': not role.get('confirmed')})
             except (OSError, ValueError, RuntimeError) as error:
                 self._launch_result(key,'failed',str(error),p)
                 result.append({'id': key, 'error': str(error)})
         return result
 
+    @staticmethod
+    def _display_name(value):
+        if not isinstance(value, str):
+            raise ValueError('角色名称必须为文字')
+        if len(value.strip()) > 60 or any(ord(char) < 32 or ord(char) == 127 for char in value):
+            raise ValueError('角色名称最多 60 字，不能包含换行或控制字符')
+        return value.strip()
+
+    @staticmethod
+    def _display_server(value):
+        if not isinstance(value, str):
+            raise ValueError('区服名称必须为文字')
+        if len(value.strip()) > 60 or any(ord(char) < 32 or ord(char) == 127 for char in value):
+            raise ValueError('区服名称最多 60 字，不能包含换行或控制字符')
+        return value.strip()
+
+    @staticmethod
+    def _has_display_name(role):
+        try:
+            return bool(DesktopApi._display_name(role.get('display_name', '')))
+        except ValueError:
+            return False
+
     def _add(self, p):
+        display_name = self._display_name(p.get('display_name', ''))
+        display_server = self._display_server(p.get('display_server', ''))
         cfg = self._config()
-        role = {'id': uuid.uuid4().hex, 'name': '新角色（等待登录）', 'confirmed': False, 'group': p.get('group') or '未分组'}
+        role = {'id': uuid.uuid4().hex, 'name': '新角色', 'confirmed': False, 'group': p.get('group') or '未分组'}
+        if display_name:
+            role['display_name'] = display_name
+        if display_server:
+            role['display_server'] = display_server
         cfg['pending'].append(role)
         self._save(cfg)
         result = self._start({'ids': [role['id']]})
@@ -1285,10 +1465,36 @@ class DesktopApi:
         self._save(cfg)
         return view
 
+    def _nav_visibility(self, p):
+        allowed = ('blue', 'checklist', 'bounty', 'shop')
+        hidden = p.get('hidden') if isinstance(p, dict) else None
+        if not isinstance(hidden, list) or any(not isinstance(key, str) or key not in allowed for key in hidden):
+            raise ValueError('请选择有效的侧栏功能入口')
+        hidden = [key for key in allowed if key in hidden]
+        cfg = self._config()
+        if not isinstance(cfg.get('ui_preferences'), dict):
+            cfg['ui_preferences'] = {}
+        cfg['ui_preferences']['hidden_nav_items'] = hidden
+        self._save(cfg)
+        return hidden
+
+    def _sidebar_collapsed(self, p):
+        collapsed = p.get('collapsed') if isinstance(p, dict) else None
+        if type(collapsed) is not bool:
+            raise ValueError('请选择有效的侧栏显示方式')
+        cfg = self._config()
+        if not isinstance(cfg.get('ui_preferences'), dict):
+            cfg['ui_preferences'] = {}
+        cfg['ui_preferences']['sidebar_collapsed'] = collapsed
+        self._save(cfg)
+        return collapsed
+
     def _launch_preflight(self, p):
         ids = self._ids(p.get('ids', []))
         roles = {a['id']: a for a in self._roles()}
         for key in ids:
+            if self._green_mode_enabled() and (roles[key].get('proxy_id') or (isinstance(roles[key].get('device_identity'), dict) and roles[key]['device_identity'].get('enabled') is True)):
+                raise ValueError('此角色配置了代理或设备组件，绿玩模式不会启用；请在管理角色中关闭组件配置后启动')
             profile=device_identity.normalize(roles[key].get('device_identity'))
             if profile and profile['enabled']:
                 if not roles[key].get('confirmed'):
@@ -1318,6 +1524,8 @@ class DesktopApi:
         while time.monotonic() < deadline:
             report = self._app.read_json(file, {})
             if report.get('phase') in ('running_tcp_trial','running_laoyu'):
+                with self._lock:
+                    self._observe_role_activity({key:self._state(key)})
                 self._title_later(key, options)
                 return
             trial = self._laoyu_states().get(key,{}) if provider=='laoyu' else self._proxy_trial_status()
@@ -1392,6 +1600,7 @@ class DesktopApi:
         return {'ok':True}
 
     def _laoyu_start(self, key, proxy_id, preferences=None):
+        self._require_data_access()
         if self._proxy_routes().get(key,{}).get('active'):
             raise ValueError('该角色的代理正在启动或运行')
         ticket = uuid.uuid4().hex
@@ -1419,6 +1628,7 @@ class DesktopApi:
                 'phase': status.get('phase', 'starting' if active else 'not_started')}
 
     def _proxy_trial_start(self, p):
+        self._require_data_access()
         if self._proxy_trial_status().get('active'):
             raise ValueError('已有代理角色启动或运行中，请先关闭该角色')
         ids = self._ids([p.get('role_id')])
@@ -1553,6 +1763,8 @@ class DesktopApi:
         ids = self._ids(p.get('ids', []))
         if not ids:
             raise ValueError('请先选择角色')
+        display_name = self._display_name(p['display_name']) if 'display_name' in p else None
+        display_server = self._display_server(p['display_server']) if 'display_server' in p else None
         proxy_id = str(p.get('proxy_id') or '')
         if 'proxy_id' in p:
             self._validate_proxy_binding(ids, proxy_id)
@@ -1572,6 +1784,10 @@ class DesktopApi:
         for role in cfg['accounts'] + cfg['pending']:
             if role['id'] in ids:
                 role.update(note=note, group=group)
+                if display_name is not None:
+                    role['display_name'] = display_name
+                if display_server is not None:
+                    role['display_server'] = display_server
                 if 'device_identity' in p:
                     role['device_identity'] = device
                 if prefs is not None:
@@ -1690,6 +1906,9 @@ class DesktopApi:
         if old:
             new['group'] = old.get('group') or '未分组'
             new['note'] = old.get('note', '')
+            for field in ('display_name', 'display_server'):
+                if field in old:
+                    new[field] = old[field]
             new['proxy_id'] = old.get('proxy_id', '')
             new['game_preferences'] = copy.deepcopy(old.get('game_preferences',{}))
             new['device_identity'] = copy.deepcopy(old.get('device_identity'))

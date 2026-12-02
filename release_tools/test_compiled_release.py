@@ -34,8 +34,23 @@ s=api.snapshot();assert not s['config']['accounts'] and not s['config']['pending
 ctypes.CDLL(str(root/'proxy-engine-experiment/bin/YysProxyCore.dll'))
 print('PASS: native core modules, isolated runtime, dependency imports, empty user data, native DLL load; no driver started',flush=True)
 fixture=root/'compiled-fixture';(fixture/'data').mkdir(parents=True)
+# v9.59 green mode is enforced in the compiled bridge before any game read.
+green=desktop_api.DesktopApi(fixture/'green')
+assert green._config()['green_mode'] is True
+with patch.object(desktop_api.role_reader,'read_identity') as identity,patch.object(desktop_api.mail_reader,'read') as mail,patch.object(desktop_api.bounty_transport,'read_checklist') as checklist,patch.object(desktop_api.device_identity,'Session') as device:
+    calls=[lambda:green.command('read',{'id':'missing'}),lambda:green.command('confirm',{}),lambda:green.command('device_check',{}),lambda:green.command('proxy_trial_start',{}),lambda:green.data_read_job('start',{'kind':'checklist'}),lambda:green.task_checklist('read'),lambda:green.weekly_shops('read'),lambda:green.bounty_tasks('read'),lambda:green.mystery_shop('read'),lambda:green.mystery_shop('read_bonds'),lambda:green.blue_mail('read'),lambda:green.blue_mail('read_role',{'confirm':True}),lambda:green.blue_mail('read_all',{'confirm':True})]
+    for call in calls:
+        reply=call();assert reply['ok'] is False and '绿玩' in reply['error'],reply
+    green._activate_device('missing',{'device_identity':{'enabled':True}})
+    for spy in (identity,mail,checklist,device):spy.assert_not_called()
+assert green.command('sidebar_collapsed',{'collapsed':True})['data'] is True
+assert green._config()['green_mode'] is True
+assert green.command('green_mode',{'enabled':False})['data'] is False
+assert desktop_api.DesktopApi(fixture/'green')._config()['green_mode'] is False
+assert green.command('green_mode',{'enabled':True})['data'] is True
+print('PASS: v9.59 compiled default green mode, 13 closed read/component entrances, no reader invoked, persisted mode and local sidebar settings',flush=True)
 api=desktop_api.DesktopApi(fixture)
-api._save({'game':str(fixture/'game'),'accounts':[{'id':'a','nickname':'fixture','confirmed':True,'proxy_id':'fake'}],'pending':[]})
+api._save({'green_mode':False,'game':str(fixture/'game'),'accounts':[{'id':'a','nickname':'fixture','confirmed':True,'proxy_id':'fake'}],'pending':[]})
 exe=fixture/'game/bin/onmyoji.exe';exe.parent.mkdir(parents=True);exe.write_bytes(b'not-executed')
 found=game_discovery.discover(api._app.find_game,'',[('fixture',lambda:[str(exe)])])
 assert len(found['candidates'])==1
@@ -146,5 +161,5 @@ assert {'lanqi_exchange','guild_kirin','guild_banquet','evening_boss'}<=task_che
 rects=window_layout.profile_rectangles(['a','b'],[0,0,1920,1080],{},mode='反向错落',start_x=30,start_y=20,offset_x=100,offset_y=80)
 assert rects['b'][0]-rects['a'][0]==100 and rects['a'][1]-rects['b'][1]==80
 assert (root/'hardware/checklist-reader/checklist_agent.dll').is_file()
-brand=json.loads((root/'brand.json').read_text(encoding='utf-8'));assert brand['version']=='9.58'
+brand=json.loads((root/'brand.json').read_text(encoding='utf-8'));assert brand['version']=='9.59'
 print('PASS: v9.57 compiled consent, checklist ordering/archive restore, new task catalog and diagonal parameters')
