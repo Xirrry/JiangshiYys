@@ -42,7 +42,7 @@ export function createLaunchQueue({preflight, dispatch, onChange=()=>{}, sleep=a
           const result=await dispatch(row.id,row.token,copy(context));
           if(result?.error) {row.status='failed';row.error=result.error;}
           else if(result?.needs_rebind) {row.status='rebind';row.error='请先完成角色登录绑定';}
-          else if(result?.focused) row.status='ready';
+          else if(result?.focused||result?.reused) row.status='ready';
           else {row.status='submitted';row.submittedAt=now();}
         } catch(error) {row.status='failed';row.error=error.message||'启动请求失败';}
         publish();

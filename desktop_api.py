@@ -1303,15 +1303,21 @@ class DesktopApi:
             raise ValueError('窗口定位未完成，请重试')
         return result[0]
 
-    def _reuse_running(self, key, options=None):
+    def _reuse_running(self, key, options=None, *, focus=True):
         options = options or {}
-        # This path is the existing role's "locate window" action. Restore and
-        # activate the verified process without reapplying a scheme's geometry.
-        # Never claim focus succeeded if Windows rejected activation.
-        self._focus_window(self._state(key))
+        state = self._state(key)
+        if focus:
+            activation = self._focus_window(state)
+            outcome = dict(activation) if isinstance(activation, dict) else {'focused': True}
+        else:
+            # A scheme launch reuses running games without activating them in
+            # sequence. Verify their current PID, creation time and window owner
+            # through the same guarded operation, without any mutation flags.
+            window_layout.act(state, self._app.process_stamp)
+            outcome = {'focused': False, 'reused': True}
         self._launch_status[key] = {'phase': 'ready', 'error': '',
                                    **({'request_id': options['request_id']} if options.get('request_id') else {})}
-        return {'id': key, 'focused': True, 'existing': True}
+        return {**outcome, 'id': key, 'existing': True}
 
     def _start_member(self, p):
         key = self._ids([p.get('id')])[0]
@@ -1350,10 +1356,11 @@ class DesktopApi:
                 raise ValueError('启动角色不在方案排列列表内')
         if not ids:
             raise ValueError('请先勾选角色')
+        reuse_focus = len(ids) == 1 and len(p.get('layout_ids', ids)) == 1
         roles = {a['id']: a for a in self._roles()}
         self._observe_role_activity({key:self._state(key) for key in ids})
         existing = [key for key in ids if self._running(self._state(key))]
-        result = [self._reuse_running(key, p) for key in existing]
+        result = [self._reuse_running(key, p, focus=reuse_focus) for key in existing]
         ids = [key for key in ids if key not in existing]
         if not ids:
             return result
@@ -1368,7 +1375,7 @@ class DesktopApi:
                 continue
             try:
                 if self._running(self._state(key)):
-                    result.append(self._reuse_running(key, p))
+                    result.append(self._reuse_running(key, p, focus=reuse_focus))
                     continue
                 preferences = game_preferences.resolve(self._config(), key, p.get('game_preferences'))
                 self._launch_status[key] = {'phase':'starting','error':'',**({'request_id':request_id} if request_id else {})}

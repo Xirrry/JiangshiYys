@@ -161,5 +161,23 @@ assert {'lanqi_exchange','guild_kirin','guild_banquet','evening_boss'}<=task_che
 rects=window_layout.profile_rectangles(['a','b'],[0,0,1920,1080],{},mode='反向错落',start_x=30,start_y=20,offset_x=100,offset_y=80)
 assert rects['b'][0]-rects['a'][0]==100 and rects['a'][1]-rects['b'][1]==80
 assert (root/'hardware/checklist-reader/checklist_agent.dll').is_file()
-brand=json.loads((root/'brand.json').read_text(encoding='utf-8'));assert brand['version']=='9.59'
+# v9.60: the real frontend queue sends one id with the complete scheme list.
+# Existing windows must become ready without any attempt to take foreground.
+reuse_api=desktop_api.DesktopApi(fixture/'batch-reuse')
+reuse_api._save({'green_mode':True,'game':'D:/fixture','accounts':[
+    {'id':'a','name':'A','confirmed':True},{'id':'b','name':'B','confirmed':True}],'pending':[]})
+reuse_states={'a':{'pid':101,'stamp':11},'b':{'pid':202,'stamp':22}}
+reuse_api._state=lambda key:reuse_states[key]
+reuse_api._running=lambda state:True
+reuse_api._observe_role_activity=Mock()
+with patch.object(reuse_api,'_focus_window',side_effect=AssertionError('Batch reuse must not take focus')) as activate, patch.object(window_layout,'act') as inspect:
+    for key in ('a','b'):
+        result=reuse_api.command('start',{'ids':[key],'layout_ids':['a','b'],'request_id':'reuse-'+key})
+        assert result['ok'] and result['data'][0]=={'id':key,'existing':True,'reused':True,'focused':False},result
+        assert reuse_api._launch_status[key]=={'phase':'ready','error':'','request_id':'reuse-'+key}
+    activate.assert_not_called()
+    assert inspect.call_count==2 and all(not row.kwargs for row in inspect.call_args_list)
+print('PASS: v9.60 compiled scheme-queue reuse marks running windows ready without activation or movement')
+
+brand=json.loads((root/'brand.json').read_text(encoding='utf-8'));assert brand['version']=='9.60'
 print('PASS: v9.57 compiled consent, checklist ordering/archive restore, new task catalog and diagonal parameters')
