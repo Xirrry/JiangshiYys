@@ -1,5 +1,25 @@
 [
   {
+    "tag_name": "v9.61-experimental",
+    "prerelease": true,
+    "draft": false,
+    "body": "# v9.61 导航布局与稳定性\n\n- 五种外观均支持在「设置 → 外观」切换顶部与侧边导航，切换配色时保留导航位置。\n- 启动方案的运行窗口开关改为紧凑排列，声音、登录动画和画质可直接选择并自动保存。全局设置入口保留。\n- 减少大量角色时的重复查找，修复运行窗口页面关闭后继续轮询、助手刷新中断、重复停止和退出清理问题。\n- 更新偏好改用临时文件写入并替换，减少异常中断造成的配置损坏。\n\n## 下载与升级\n\n下载 Windows x64 ZIP，完整解压后运行「僵尸痒痒鼠.exe」。软件完全免费，无需激活码、会员或付费授权。\n\n升级前备份软件目录中的 data。可使用软件内更新，或关闭旧版后解压到新目录并复制原 data；普通游戏窗口可保持运行，使用软件代理的游戏请先关闭。发行包不包含账号缓存、个人记录或代理凭证。\n\n## 说明\n\n本版沿用实验通道及默认绿玩模式。需要角色信息、日常、资源、悬赏或商店读取时，请在「设置 → 使用模式」切换到数据模式。绿玩模式描述软件启用的功能范围，不构成账号安全承诺；账号相关风险与使用边界见软件内使用须知。\n\n特别感谢平安志作者及项目的公开工作；相关素材来源和第三方许可见包内「第三方组件说明.md」。\n\n项目主页：https://yys.xiryy.com/\nGitHub：https://github.com/Xirrry/JiangshiYys/releases",
+    "assets": [
+      {
+        "name": "JiangshiYys-9.61-experimental-win-x64.zip",
+        "size": 34391872,
+        "digest": "sha256:3d93868b0d30c202eee4121e12ff7de433d681361d0fd4ce68a8c5a3f50ef3e5",
+        "browser_download_url": "https://github.com/Xirrry/JiangshiYys/releases/download/v9.61-experimental/JiangshiYys-9.61-experimental-win-x64.zip"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "size": 109,
+        "digest": "sha256:d71ae68b77c9130b8c32e66b247462d7935a56358fd026881c056fbf1cc45149",
+        "browser_download_url": "https://github.com/Xirrry/JiangshiYys/releases/download/v9.61-experimental/SHA256SUMS.txt"
+      }
+    ]
+  },
+  {
     "tag_name": "v9.60-experimental",
     "prerelease": true,
     "draft": false,
