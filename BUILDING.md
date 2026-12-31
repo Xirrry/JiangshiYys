@@ -30,7 +30,7 @@ GitHub Release 附件上传且校验后，执行 `python release_tools/update_fe
 
 ## 自动安装助手
 
-在 Visual Studio x64 开发者命令提示符中使用 `cl /utf-8 /O2 /MT release_tools\native-source\update_helper.c /FeApplyUpdate.exe /link shell32.lib user32.lib /SUBSYSTEM:WINDOWS` 构建。二进制发行脚本会自动编译。源码运行要使用自动安装也需要根目录的 ApplyUpdate.exe。`test_single_instance.py` 使用独立命名锁；`release_tools/test_update_helper.py` 仅在保留的样例目录验证切换和恢复，不用用户 data。
+在 Visual Studio x64 开发者命令提示符中使用 `cl /utf-8 /O2 /MT release_tools\native-source\update_helper.c /FeApplyUpdate.exe /link shell32.lib user32.lib /SUBSYSTEM:WINDOWS` 构建。二进制发行脚本会自动编译。源码运行要使用自动安装也需要根目录的 ApplyUpdate.exe。`tests/test_single_instance.py` 使用独立命名锁；`release_tools/test_update_helper.py` 仅在保留的样例目录验证切换和恢复，不用用户 data。
 
 ## 可选界面回归测试
 

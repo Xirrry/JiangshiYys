@@ -31,13 +31,13 @@ jobs:
         with:
           node-version: '22'
       - name: Check Python syntax
-        run: python -B -c "from pathlib import Path; [compile(p.read_bytes(), str(p), 'exec') for p in Path('.').glob('*.py')]; [compile(Path(f).read_bytes(), f, 'exec') for f in ('launcher.pyw', 'app.pyw')]"
+        run: python -B -c "from pathlib import Path; [compile(p.read_bytes(), str(p), 'exec') for folder in (Path('.'), Path('tests')) for p in folder.glob('*.py')]; [compile(Path(f).read_bytes(), f, 'exec') for f in ('launcher.pyw', 'app.pyw')]"
       - name: Check visible window geometry
-        run: python -B test_visible_window_frame.py
+        run: python -B tests/test_visible_window_frame.py
       - name: Test arrangement and startup with simulated windows
         shell: pwsh
         run: |
-          foreach ($test in 'test_window_width_rounding.py','test_minimized_arrangement.py','test_startup_placement.py','test_arrange_batch.py') {
+          foreach ($test in 'tests/test_window_width_rounding.py','tests/test_minimized_arrangement.py','tests/test_startup_placement.py','tests/test_arrange_batch.py') {
             python -B $test
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
