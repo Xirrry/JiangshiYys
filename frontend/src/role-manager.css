@@ -1,0 +1,88 @@
+/* Role workspace: existing palette variables also serve detached and alternate skins. */
+.shell.management-page {
+  --manager-surface:var(--skin-surface,#fffdf9);
+  --rule:color-mix(in srgb,var(--skin-text,#382e24) 12%,var(--manager-surface));
+  --wash:color-mix(in srgb,var(--skin-base,#f4efe6) 66%,var(--manager-surface));
+  --active:var(--skin-selection,#f0e3d1);
+  --action:var(--skin-accent,#774528);
+  --copy:var(--skin-text,#332c26);
+  --secondary:color-mix(in srgb,var(--copy) 72%,var(--manager-surface));
+  font-variant-numeric:tabular-nums;
+}
+:root[data-skin=dawn] .shell.management-page {
+  --manager-surface:#fffbfd;--wash:#f7f0f6;--active:#f2dfde;--action:#854833;--copy:#382e3b;
+}
+:root[data-skin=ink] .shell.management-page {--action:#a7d4c7}
+:root .shell.management-page .main {padding:0;background:var(--manager-surface);gap:0}
+:root .shell.management-page .workspace-header {
+  padding:16px 20px 12px;border:0;margin:0!important;gap:8px!important;
+}
+:root .shell.management-page .workspace-header h1 {margin:0!important;font-size:22px!important;color:var(--copy)!important}
+.management-page .title-line,.manager-stats,.manager-tools,.manager-batch,.manager-batch label,.manager-tools>button,.manager-tools .search {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.manager-stats {gap:16px;color:var(--secondary);font-size:13px}
+.manager-stats span:nth-child(2){color:var(--skin-success,#22684e)}
+:root .management-page .roles-card {padding:0;border:0;box-shadow:none;background:var(--manager-surface);border-radius:0;gap:0}
+.manager-tools {padding:0 20px 12px;border-bottom:1px solid var(--rule)}
+.manager-spacer {flex:1}
+.manager-tools .search {width:clamp(176px,22vw,340px);flex:none;height:34px;padding:0 10px;border:1px solid var(--rule);border-radius:6px;flex-wrap:nowrap;background:var(--manager-surface);color:var(--secondary)}
+.manager-tools .search input {background:transparent;border:0;padding:0;height:30px;min-width:0;font-size:13px;flex:1}
+.manager-tools .status-filter {height:34px;width:118px;padding:0 8px;font-size:13px;border:1px solid var(--rule);border-radius:6px}
+.manager-tools>button,.manager-batch button,.manager-directory button,.management-page .group-actions button {
+  background:transparent;border:0;padding:0 8px;height:32px;min-height:0;font-size:13px;color:var(--secondary);border-radius:5px;box-shadow:none;
+}
+.manager-tools .view-switch {margin:0}
+.manager-body,.manager-results,.manager-directory {display:flex;min-width:0;min-height:0;flex:1}
+.manager-directory,.manager-results {flex-direction:column}
+.manager-directory {flex:0 0 clamp(140px,14vw,192px);background:var(--wash);border-right:1px solid var(--rule);padding:12px 8px;overflow:auto;gap:4px}
+.manager-directory button {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;height:36px}
+.manager-directory span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.manager-directory small {color:var(--secondary);font-size:12px}
+.manager-body {container-type:inline-size}
+.manager-results {container-type:inline-size}
+.manager-batch {padding:4px 20px;min-height:40px;border-top:1px solid var(--rule);color:var(--secondary);font-size:13px;flex:none}
+.manager-batch label {cursor:pointer;white-space:nowrap}
+.manager-batch input {margin:0}
+.manager-batch button.danger-outline {color:var(--skin-danger,#a13c34)}
+.manager-empty {padding:32px;text-align:center;color:var(--secondary)}
+.management-page :is(.manager-directory,.manager-batch,.manager-tools,.group-actions) button:is(:hover:enabled,[aria-pressed=true]) {background:var(--active);color:var(--action)}
+.management-page .manager-results .groups {padding:0;gap:0}
+.management-page .manager-results .account-group {margin:0;border:0;border-radius:0;background:var(--manager-surface)}
+.management-page .manager-results .group-header {padding:4px 16px;min-height:38px;gap:8px;border:0;border-bottom:1px solid var(--rule);background:var(--wash);border-radius:0}
+.management-page .manager-results .role-drop-target>.group-header {background:var(--active)}
+.management-page .group-header .group-actions button {height:28px;font-size:12px}
+.management-page .group-header strong {max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compact-workbench.management-page:is(.role-view-list,.role-view-table) .manager-results .group-roles {padding:0;background:var(--manager-surface)}
+.compact-workbench.management-page.role-view-table .manager-results :is(.role-row,.role-table-heading) {
+  grid-template-columns:20px minmax(80px,1.1fr) minmax(70px,1fr) minmax(60px,1.4fr) 112px 120px;
+  gap:8px;padding:0 20px;border-bottom:1px solid var(--rule);background:var(--manager-surface)
+}
+.management-page .manager-results .role-table-heading {height:34px;color:var(--secondary)}
+.compact-workbench.management-page.role-view-table .manager-results .role-row {height:44px;min-height:44px;max-height:none}
+.management-page .manager-results :is(.role-cell-note,.role-cell-server,.status) {font-size:13px}
+.management-page .manager-results :is(.role-cell-note,.role-cell-server) {color:var(--secondary)}
+.management-page .manager-results .role-actions button:enabled {color:var(--action);font-size:13px}
+.compact-workbench.management-page .manager-results .group-roles .role-row:is(:hover,.focused) {background:var(--wash)}
+.compact-workbench.management-page .manager-results .group-roles .role-row.focused {box-shadow:inset 3px 0 var(--action)}
+.compact-workbench.management-page .manager-results .group-roles .role-row.picked {background:var(--active)}
+.management-page .roles-card :focus-visible {outline:2px solid var(--action);outline-offset:-2px}
+@container (max-width:650px) {
+  .compact-workbench.management-page.role-view-table .manager-results :is(.role-row,.role-table-heading) {
+    grid-template-columns:16px minmax(60px,1fr) minmax(56px,1fr) minmax(40px,1fr) 96px 104px;
+    padding:0 8px;gap:4px
+  }
+}
+@container (max-width:560px) {
+  .manager-body .manager-directory {flex-basis:116px}
+  .management-page .manager-results .groups {overflow-x:auto}
+  .management-page .manager-results .account-group {min-width:460px}
+}
+
+.management-page .manager-results .role-row .role-actions {opacity:1}
+.management-page .manager-results .role-row .status.live {color:var(--skin-success,#22684e)}
+.management-page .manager-results .role-row .status.live i {background:currentColor;box-shadow:none}
+:root[data-skin=paper] .management-page .workspace-actions .primary {background:var(--action);border-color:var(--action)}
+.management-page .manager-batch button:only-of-type {max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.management-page .manager-tools .search:focus-within {outline:2px solid var(--action);outline-offset:-2px}
+.management-page .manager-tools .search input:focus-visible {outline:none}

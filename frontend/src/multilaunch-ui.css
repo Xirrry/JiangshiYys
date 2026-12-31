@@ -1,0 +1,15 @@
+/* Local preview and role controls; independent of application scaling. */
+.preview-context-menu{position:fixed;z-index:10050;min-width:216px;max-width:calc(100vw - 16px);padding:6px;background:#fffaf2;border:1px solid #daccb6;border-radius:8px;box-shadow:0 10px 32px #33281e2b;color:#514538;font-size:13px}
+.preview-context-name{font-size:12px;color:#8a765d;padding:7px 9px 8px;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #e9dfcf;margin-bottom:4px}
+.preview-context-menu button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:transparent;box-shadow:none;border-radius:4px;padding:9px;text-align:left;min-height:35px;color:inherit}
+.preview-context-menu button:hover,.preview-context-menu button:focus-visible{background:#eee5d4;outline:0}
+.preview-context-menu button:disabled{opacity:.4;cursor:not-allowed;background:transparent}
+.preview-context-menu button svg{width:17px;height:17px;flex:none}
+.preview-context-menu .preview-context-close{color:#a34e3a}
+.plan-window-policy{border-top:1px solid #e6dbca;margin-top:10px;padding:10px 0 4px}
+.plan-window-policy>div,.plan-window-policy label{display:flex;align-items:center;gap:5px}
+.plan-window-policy>div{flex-wrap:wrap;gap:6px 12px;justify-content:space-between}
+.plan-window-policy label{font-size:12px;color:#7c6952;white-space:nowrap;cursor:pointer}
+.plan-window-policy small{display:block;margin-top:5px;color:#906e52}
+.screen-match-warning{font-size:12px;line-height:1.5;margin:9px 0}
+.stage-window b{min-width:0;max-width:100%}.queue-stage{font-variant-numeric:tabular-nums}

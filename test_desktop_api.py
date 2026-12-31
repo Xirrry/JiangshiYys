@@ -19,6 +19,8 @@ def call(action, payload=None):
 try:
     assert len(api.snapshot()['config']['accounts']) == 2
     call('group', {'kind': 'new', 'name': '第一组'})
+    backup = root / 'data' / 'accounts.last-good.json'
+    assert json.loads(backup.read_text(encoding='utf-8')) == original
     call('group', {'kind': 'assign', 'name': '第一组', 'ids': ['a']})
     cfg = api.snapshot()['config']
     assert cfg['accounts'][0]['group'] == '第一组'
@@ -30,6 +32,7 @@ try:
     assert preview['rects']['a'][2:] == (320, 180)
     call('window', p)
     assert call('preview', {**p, 'profiles': {}})['rects']['a'][2:] == (640, 360)
+    before_save = json.loads((root / 'data' / 'accounts.json').read_text(encoding='utf-8'))
     call('save_plan', {**p, 'name': '两开方案', 'auto': False})
     cfg = api.snapshot()['config']
     assert cfg['layout_plans']['两开方案']['roles'] == ['a', 'b']
@@ -38,8 +41,7 @@ try:
     assert not api.command('arrange', p)['ok']  # no tracked games, never moved external windows
     assert call('close', {'ids': ['a']}) == 0
     assert not api.command('arbitrary-operation', {})['ok']
-    assert len(list((root / 'data').glob('accounts.before-vue-*.json'))) == 1
-    assert json.loads(next((root / 'data').glob('accounts.before-vue-*.json')).read_text()) == original
+    assert json.loads(backup.read_text(encoding='utf-8')) == before_save
     # A role may belong to multiple launch schemes with independent geometry.
     call('save_plan', {**p, 'name': '方案A', 'ids': ['a'], 'profiles': {'a': {'width': 320, 'height': 180}, 'b': {'width': 999}}})
     call('save_plan', {**p, 'name': '方案B', 'ids': ['a', 'b'], 'profiles': {'a': {'width': 800, 'height': 450}}})
@@ -70,6 +72,6 @@ try:
     assert stored['layout_plans']['方案B']['roles'] == ['a', 'b']
     assert stored['layout_plans']['方案B']['windows']['a']['width'] == 800
     print('PASS: shared role membership, independent scheme sizes, scheme deletion preserves roles and other schemes.')
-    print('PASS: Vue bridge group edits, shared layout preview, independent sizes, empty override reset, plan persistence, unknown-role refusal, window guards, one-time configuration backup.')
+    print('PASS: Vue bridge group edits, shared layout preview, independent sizes, empty override reset, plan persistence, unknown-role refusal, window guards, rolling last-good configuration backup.')
 finally:
     window_layout.screens = old_screens

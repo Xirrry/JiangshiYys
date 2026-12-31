@@ -11,10 +11,16 @@ root=Path.cwd()
 assert sys.flags.isolated and sys.flags.ignore_environment
 assert Path(sys.executable).parent==root/'runtime'
 assert not any('site-packages' in p or 'Python312' in p for p in sys.path)
+from xml.etree import ElementTree
+for name in ('python.exe.config','pythonw.exe.config'):
+    runtime_config=ElementTree.parse(root/'runtime'/name).getroot()
+    assert runtime_config.find('./runtime/loadFromRemoteSources').get('enabled')=='true'
+import clr
+clr.AddReference('System.Windows.Forms')
 import yys_core
-modules=['app','desktop_api','business','cache_import','close_guard','game_preferences','game_discovery','profile_cleanup',
+modules=['app','detached_windows','role_plans','assistant_runtime','desktop_api','desktop_runtime','plugin_manager','business','cache_import','close_guard','game_preferences','game_discovery','profile_cleanup',
          'laoyu_controller','laoyu_support','launcher_workspace','pinganzhi_sync','proxy_dns','proxy_support',
-         'task_checklist','shop_checklist','weekly_shops','window_groups','mystery_shop','bounty_tasks','bounty_transport','blue_tickets','mail_reader','server_merges','single_instance','app_updates','device_identity','role_reader','window_layout','game_tcp_trial','trial_job','dns_bridge','module_properties']
+         'task_checklist','shop_checklist','weekly_shops','window_groups','mystery_shop','bounty_tasks','bounty_transport','blue_tickets','mail_reader','server_merges','single_instance','app_updates','device_identity','role_reader','window_layout','launch_wait','window_policy','config_recovery','launcher_tray','usage_metrics','image_sharing','disk_cleanup','game_tcp_trial','trial_job','dns_bridge','module_properties']
 for name in modules:
     module=importlib.import_module('yys_core.'+name)
     assert hasattr(module,'__compiled__'),name
@@ -170,14 +176,15 @@ reuse_states={'a':{'pid':101,'stamp':11},'b':{'pid':202,'stamp':22}}
 reuse_api._state=lambda key:reuse_states[key]
 reuse_api._running=lambda state:True
 reuse_api._observe_role_activity=Mock()
-with patch.object(reuse_api,'_focus_window',side_effect=AssertionError('Batch reuse must not take focus')) as activate, patch.object(window_layout,'act') as inspect:
+with patch.object(reuse_api,'_focus_window',side_effect=AssertionError('Batch reuse must not take focus')) as activate, patch.object(window_layout,'act') as inspect, patch.object(window_layout,'restore_tracked') as restore:
     for key in ('a','b'):
         result=reuse_api.command('start',{'ids':[key],'layout_ids':['a','b'],'request_id':'reuse-'+key})
         assert result['ok'] and result['data'][0]=={'id':key,'existing':True,'reused':True,'focused':False},result
         assert reuse_api._launch_status[key]=={'phase':'ready','error':'','request_id':'reuse-'+key}
     activate.assert_not_called()
+    assert restore.call_count==2 and all(not row.kwargs for row in restore.call_args_list)
     assert inspect.call_count==2 and all(not row.kwargs for row in inspect.call_args_list)
 print('PASS: v9.60 compiled scheme-queue reuse marks running windows ready without activation or movement')
 
-brand=json.loads((root/'brand.json').read_text(encoding='utf-8'));assert brand['version']=='9.60'
+brand=json.loads((root/'brand.json').read_text(encoding='utf-8'));assert brand['version']=='9.62'
 print('PASS: v9.57 compiled consent, checklist ordering/archive restore, new task catalog and diagonal parameters')

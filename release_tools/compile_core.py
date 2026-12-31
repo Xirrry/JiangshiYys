@@ -11,7 +11,8 @@ import sys
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
-FILES=['app.pyw','desktop_api.py','launcher.pyw','cache_import.py','close_guard.py','game_preferences.py',
+FILES=['app.pyw','desktop_api.py','desktop_runtime.py','plugin_manager.py','launcher.pyw','cache_import.py','close_guard.py','detached_windows.py','game_preferences.py',
+       'role_plans.py','assistant_runtime.py','launch_wait.py','window_policy.py','config_recovery.py','launcher_tray.py','usage_metrics.py','image_sharing.py','disk_cleanup.py',
        'game_discovery.py','blue_tickets.py','mail_reader.py','single_instance.py','app_updates.py','device_identity.py','profile_cleanup.py','laoyu_controller.py','laoyu_support.py','launcher_workspace.py',
        'pinganzhi_sync.py','proxy_dns.py','proxy_support.py','role_reader.py','server_merges.py','window_layout.py','window_groups.py','weekly_shops.py','shop_checklist.py','mystery_shop.py','bounty_tasks.py','bounty_transport.py','task_checklist.py',
        'proxy-engine-experiment/game_tcp_trial.py','proxy-engine-experiment/trial_job.py','proxy-engine-experiment/dns_bridge.py']

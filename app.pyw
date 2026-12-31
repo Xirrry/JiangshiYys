@@ -2,6 +2,8 @@
 from pathlib import Path
 import sys
 import traceback
+import logging
+import os
 import json
 
 ROOT = Path(__file__).resolve().parent
@@ -9,7 +11,39 @@ sys.path.insert(0, str(ROOT / 'vendor'))
 BRAND = json.loads((ROOT / 'brand.json').read_text(encoding='utf-8'))
 
 
+def _set_dawn_caption(view, enabled):
+    """Keep native hit testing, Snap Layouts and the system caption buttons."""
+    import ctypes
+    if sys.getwindowsversion().build < 22000:
+        return False
+    try:
+        hwnd = ctypes.c_void_p(view.native.Handle.ToInt64())
+        from detached_windows import CAPTIONS
+        skin = 'dawn' if enabled is True else enabled
+        colors = CAPTIONS.get(skin, (None,None,None))
+        for attr, rgb in zip((35,36,34),colors):
+            # DWM COLORREF stores the RGB bytes in little-endian order.
+            value = ctypes.c_uint32(int.from_bytes(bytes.fromhex(rgb[1:]),'little') if rgb else 0xffffffff)
+            if ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    hwnd, attr, ctypes.byref(value), ctypes.sizeof(value)) != 0:
+                return False
+        return True
+    except (AttributeError, OSError):
+        return False
+
+
+def _release_resources(*callbacks):
+    for callback in callbacks:
+        try:
+            callback()
+        except Exception:
+            logging.exception('退出清理失败，继续释放其他资源')
+
+
 def main():
+    from desktop_runtime import relaunch_if_needed
+    if relaunch_if_needed(ROOT):
+        return
     import single_instance
     global _instance
     _instance = single_instance.Instance()
@@ -18,8 +52,13 @@ def main():
         _instance.close()
         return
     import msvcrt
+    diagnostics = os.environ.get('YYS_DESKTOP_DIAGNOSTICS') == '1'
     def stage(name):
-        (ROOT / 'desktop-stage.txt').write_text(name, encoding='utf-8')
+        if diagnostics:
+            try:
+                (ROOT / 'desktop-stage.txt').write_text(name, encoding='utf-8')
+            except OSError:
+                logging.warning('无法写入启动诊断记录')
     stage('initializing')
     import ctypes
     # Opt into per-monitor rendering before CLR creates any native controls.
@@ -51,6 +90,17 @@ def main():
         raise RuntimeError('缺少前端构建文件 frontend/dist/index.html')
     stage('bridge')
     api = DesktopApi()
+    from detached_windows import CAPTIONS
+    # Seed the first frame without waiting for the full dashboard snapshot.
+    skin, top = 'dawn', True
+    try:
+        prefs = api._config().get('ui_preferences') or {}
+        if prefs.get('skin') in CAPTIONS:
+            skin = prefs['skin']
+        top = prefs.get('top_nav') is not False
+    except Exception:
+        # Keep configuration recovery reachable even if the file cannot load.
+        stage('appearance-fallback')
     stage('create-window')
     from close_guard import CloseGuard, WindowSizeMemory
     width, height = 1480, 980
@@ -66,9 +116,15 @@ def main():
         pass
     minimum = (min(1120,width), min(680,height))
     window_memory = WindowSizeMemory(ROOT / 'data/window-state.json', (width,height), (available_width,available_height), minimum)
-    view = webview.create_window(BRAND['name'] + ' · v' + BRAND['version'], str(entry), js_api=api,
-                          **window_memory.options, min_size=minimum, background_color='#f6f2ea',
+    view = webview.create_window(BRAND['name'] + ' · v' + BRAND['version'], str(entry)+f'#skin={skin}&top={int(top)}', js_api=api,
+                          **window_memory.options, min_size=minimum, background_color=CAPTIONS[skin][0],
                           text_select=False)
+    def set_dawn_caption(enabled):
+        return _set_dawn_caption(view, enabled)
+    from detached_windows import DetachedWindows
+    detached = DetachedWindows(view, api, BRAND, _set_dawn_caption)
+    view.expose(set_dawn_caption, detached.detach_tab)
+    view.events.before_show += lambda: _set_dawn_caption(view, skin)
     view.events.shown += lambda: _instance.attach(view)
     ui_scale=api._ui_scale
     view.events.loaded += lambda: ui_scale.attach(view)
@@ -89,12 +145,25 @@ def main():
         if view.create_confirmation_dialog('关闭启动器', '界面尚未就绪，确认关闭启动器？'):
             api._allow_close = True
             view.destroy()
+    from launcher_tray import NativeTray
+    def tray_error(message):
+        api._note('托盘：' + str(message))
+    def tray_plan_result(result):
+        if isinstance(result, dict) and result.get('ok') is False:
+            tray_error(result.get('error') or '方案未能启动，请打开主窗口检查')
+    def start_tray_plan(name):
+        script = "window.__launchSavedPlanFromTray ? window.__launchSavedPlanFromTray(" + json.dumps(name, ensure_ascii=False) + ") : ({ok:false,error:'界面尚未就绪，请稍后再试'})"
+        view.evaluate_js(script, callback=tray_plan_result)
+    tray = NativeTray(view, ROOT / 'assets/app-icon.ico', BRAND['name'],
+                      on_close=request_close, on_plan=start_tray_plan, on_error=tray_error)
+    api._tray = tray
+    view.events.shown += tray.attach
     close_guard = CloseGuard(lambda: api._allow_close, defer_close, request_close)
     def on_closing():
         accepted = close_guard()
         if accepted:
-            _instance.detach()
-            window_memory.capture(view)
+            _release_resources(detached.shutdown, tray.close, _instance.detach,
+                               lambda: window_memory.capture(view))
         return accepted
     view.events.closing += on_closing
     view.events.maximized += window_memory.mark_maximized
@@ -103,6 +172,8 @@ def main():
         import time, json
         stage('gui-started')
         view.show()
+        if not diagnostics:
+            return
         for attempt in range(15):
             time.sleep(1)
             try:
@@ -118,11 +189,8 @@ def main():
     try:
         webview.start(on_start, gui='edgechromium', http_server=True, debug=False, private_mode=True, icon=str(ROOT / 'assets/app-icon.ico'))
     finally:
-        try:
-            api.close_group_frames()
-        finally:
-            lock.close()
-            _instance.close()
+        _release_resources(api._stop_assistant, tray.close, api.close_window_policy, api.close_group_frames,
+                           lock.close, _instance.close)
 
 
 if __name__ == '__main__':

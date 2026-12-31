@@ -1,0 +1,244 @@
+/* Shared launcher geometry and semantic colors. The two data documents also load this file directly. */
+:root {
+  --ui-surface:var(--skin-surface,#fffdf9);
+  --ui-ink:var(--skin-text,#332c26);
+  --ui-wash:color-mix(in srgb,var(--skin-base,#f4efe6) 65%,var(--ui-surface));
+  --ui-line:color-mix(in srgb,var(--ui-ink) 13%,var(--ui-surface));
+  --ui-muted:color-mix(in srgb,var(--ui-ink) 73%,var(--ui-surface));
+  --ui-select:var(--skin-selection,#f0e3d1);
+  --ui-brand:var(--skin-accent,#754629);
+  --ui-focus:var(--ui-brand);
+  --ui-pad:clamp(12px,1.6vw,20px);
+  --ui-radius:6px;
+  --ui-row:34px;
+}
+:root[data-skin=dawn] {
+  --ui-surface:#fffbfd;--ui-wash:#f8f2f6;--ui-ink:#382e3b;
+  --ui-select:#f2dfde;--ui-brand:#854833;
+}
+:root[data-skin=ink] {--ui-focus:#a7d4c7}
+:root :is(.plans-page>.main:not(.assistant-page),.toolbox-page,.about-page,.settings-inline,.workspace-page,.workspace-document,.disk-page,.quick-switch,.performance-page,.modal-mask>.modal,.first-use-panel) {
+  font-variant-numeric:tabular-nums;
+  line-break:strict;
+}
+:root :is(.workspace-document,.workspace-page,.settings-inline,.modal-mask>.modal,.toolbox-page,.about-page,.plans-page>.main:not(.assistant-page),.quick-switch,.performance-page,.disk-page,.first-use-panel) :is(button,select,input,summary,textarea):focus-visible {
+  outline:2px solid var(--ui-focus);outline-offset:-2px;
+}
+/* Vertical space belongs to the list, canvas or table. */
+:root[data-skin] :is(.workspace-page,.workspace-document) {
+  --workspace-accent:var(--ui-brand);
+  --workspace-ink:var(--ui-ink);
+  --workspace-bg:var(--ui-surface);
+  --workspace-line:var(--ui-line);
+  padding:var(--ui-pad)!important;
+  background:var(--ui-surface);
+}
+:root[data-skin] :is(.workspace-document,.workspace-page,.plans-page>.main) .workspace-header {
+  margin:0 0 12px!important;border:0;padding:0;gap:8px!important;
+}
+:root[data-skin] :is(.workspace-document,.workspace-page,.plans-page>.main) .workspace-header h1,
+:root[data-skin] .shell.compact-workbench :is(.toolbox-header,.settings-page-header,.about-page) h1 {
+  font:600 22px/1.4 "Microsoft YaHei UI","Microsoft YaHei",sans-serif!important;
+  letter-spacing:0!important;color:var(--ui-ink)!important;margin:0!important;
+}
+:root[data-skin] :is(.workspace-page,.workspace-document) .workspace-header :is(p,.sub) {
+  color:var(--ui-muted)!important;line-height:1.6;margin:4px 0 0!important;
+}
+:root[data-skin] :is(.workspace-page,.workspace-document) .workspace-filters {
+  background:var(--ui-wash)!important;padding:8px 12px!important;gap:8px!important;
+  border-radius:var(--ui-radius)!important;margin:0 0 12px!important;
+}
+:root[data-skin] :is(.workspace-page,.workspace-document) :is(.workspace-filters,.workspace-actions) :is(select,button,input:not([type=checkbox],[type=radio])) {
+  min-height:var(--ui-row);padding:6px 10px!important;border-radius:var(--ui-radius);
+}
+:root[data-skin] :is(.workspace-page,.workspace-document) .workspace-view-switch {
+  background:var(--ui-wash)!important;border-radius:var(--ui-radius)!important;padding:3px!important;
+}
+:root[data-skin] :is(.workspace-page,.workspace-document) .workspace-view-switch button {
+  color:var(--ui-muted)!important;padding:6px 12px!important;font-size:13px!important;
+}
+:root[data-skin] :is(.workspace-page,.workspace-document) .workspace-view-switch button[aria-pressed=true] {
+  background:var(--ui-select)!important;color:var(--ui-ink)!important;border-color:transparent!important;
+}
+:root .workspace-page .workspace-actions button:disabled {cursor:default}
+:root .shell .sidebar .nav-item {border-radius:var(--ui-radius)}
+:root .shell:not(.nav-top) .sidebar .nav-item {min-height:38px}
+:root .shell .sidebar .nav-item:focus-visible {outline:2px solid var(--ui-focus);outline-offset:-2px}
+:root .shell .sidebar .nav-item.active {background:var(--ui-select);color:var(--ui-ink)}
+/* Plans retain their grid, monitor aspect ratio and native drag targets. */
+:root .shell.plans-page>.main:not(.assistant-page,.blue-page) {background:var(--ui-surface);padding:16px var(--ui-pad);gap:0}
+.plans-page .plan-summary {font-size:13px;color:var(--ui-muted);white-space:nowrap}
+:root .shell.plans-page .workspace-grid {border-top:1px solid var(--ui-line);gap:0}
+:root .shell.plans-page .workspace-grid .left-column {gap:0}
+:root .shell.plans-page .workspace-grid :is(.scheme-editor,.layout-card,.launch-plans) {
+  background:transparent;box-shadow:none;border:0;border-radius:0;padding:12px;
+}
+:root .shell.plans-page .workspace-grid .launch-plans {padding-left:0;border-right:1px solid var(--ui-line)}
+:root .shell.plans-page .workspace-grid .layout-card {padding-right:0;border-left:1px solid var(--ui-line)}
+:root .shell.plans-page .workspace-grid .card-heading h2 {font-size:16px;line-height:1.5;color:var(--ui-ink)}
+:root .shell.plans-page .launch-plans .primary {background:var(--ui-wash);color:var(--ui-ink);border:1px solid var(--ui-line)}
+:root .shell.plans-page .plan-main-actions>.primary {background:var(--ui-brand);border-color:var(--ui-brand);color:white}
+:root .shell.plans-page .plan-list {gap:4px}
+:root .shell.plans-page .plan-list .plan-tile {border:1px solid transparent;box-shadow:none;border-radius:var(--ui-radius);background:transparent}
+:root .shell.plans-page .plan-list .plan-tile:hover {background:var(--ui-wash)}
+:root .shell.plans-page .plan-list .plan-tile:is(.active,.chosen,.selected,:has([aria-pressed=true])) {background:var(--ui-select);box-shadow:inset 3px 0 var(--ui-focus)}
+:root .shell.plans-page .plan-select {padding:10px 12px}
+:root .shell.plans-page .scheme-editor.member-view-list .scheme-member {padding-block:6px;min-height:56px}
+:root .shell.plans-page .scheme-editor .member-icon-button:enabled {opacity:1;color:var(--ui-muted)}
+:root .shell.plans-page .scheme-editor .member-icon-button:enabled:hover {color:var(--ui-focus);background:var(--ui-wash)}
+:root .shell.plans-page .scheme-empty button {background:var(--ui-brand);color:white;border-color:var(--ui-brand)}
+:root .shell.plans-page .layout-card .layout-modes button {border-color:var(--ui-line);color:var(--ui-muted);background:var(--ui-surface)}
+:root .shell.plans-page .layout-card .layout-modes button.selected {background:var(--ui-select);color:var(--ui-ink);font-weight:600}
+:root .shell.plans-page .layout-card .layout-modes button:hover {color:var(--ui-focus)}
+:root .shell.plans-page .layout-card .monitor-frame {border-radius:var(--ui-radius)}
+/* Window canvas and data-heavy tools */
+:root .shell .window-canvas-page {gap:8px}
+:root .shell .window-canvas-page .workspace-header {margin:0!important}
+:root .shell .window-canvas-page .canvas-toolbar {
+  padding:8px 0;gap:8px 16px;background:transparent;border:0;border-block:1px solid var(--ui-line);
+  border-radius:0;box-shadow:none
+}
+:root .shell .window-canvas-page .canvas-toolbar .tool-label {color:var(--ui-muted);font-weight:500}
+:root .shell .window-canvas-page .canvas-toolbar .primary-tool:enabled {background:var(--ui-brand);color:white;border-color:var(--ui-brand)}
+:root .shell .window-canvas-page .desktop-canvas {border-color:var(--ui-line);border-radius:var(--ui-radius)}
+:root .shell .checklist .bar {margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--ui-line)}
+:root .shell .checklist .overview-tools {gap:8px;flex-wrap:wrap}
+:root .shell .checklist .overview-table th {background:var(--ui-wash);color:var(--ui-muted)}
+:root .shell .dojo-page.workspace-page {gap:10px}
+:root .shell .dojo-page.workspace-page :is(.dojo-filter,.dojo-header) {margin-bottom:0!important}
+:root .shell .dojo-page :is(.dojo-role-list,.dojo-panel) {border-radius:var(--ui-radius);border-color:var(--ui-line)}
+:root .shell .quick-switch .switch-head button[aria-pressed=true] {background:var(--ui-select);color:var(--ui-ink);box-shadow:none}
+:root .shell .quick-switch .switch-group {color:var(--ui-muted)!important}
+:root .shell .quick-switch .switch-row {border-radius:4px}
+:root .shell .performance-page .list-heading {color:var(--ui-muted)}
+:root .shell .performance-page .window-item.chosen {background:var(--ui-select);color:var(--ui-ink)}
+:root .shell .disk-page .surface {border-color:var(--ui-line);border-radius:var(--ui-radius);box-shadow:none}
+:root .shell .disk-page .disk-scan {background:var(--ui-brand);color:white}
+:root .detached-shell>.tab-strip {border-bottom:1px solid var(--ui-line)}
+/* The launcher toolbox keeps the original illustrations, reorder and pin controls. */
+:root .shell .toolbox-page {background:var(--ui-surface)}
+:root .shell .toolbox-page .toolbox {padding:4px 0 20px;max-width:1060px}
+:root .shell .toolbox .toolbox-header {margin-bottom:16px}
+:root .shell .toolbox .toolbox-grid {gap:0 28px;border-top:1px solid var(--ui-line)}
+:root .shell .toolbox .toolbox-slot {border-bottom:1px solid var(--ui-line)}
+:root .shell .toolbox .toolbox-item {
+  min-height:96px;padding:16px 36px 16px 12px;gap:16px;border:0;border-radius:0;box-shadow:none;background:transparent;
+}
+:root .shell .toolbox .toolbox-item:hover {background:var(--ui-wash)}
+:root .shell .toolbox .toolbox-art {width:48px;height:48px}
+:root .shell .toolbox :is(.toolbox-description,.toolbox-header p) {color:var(--ui-muted);margin-top:4px}
+:root .shell .toolbox .toolbox-name {font-size:15px;font-weight:600}
+:root .shell .about-page .about-content {border:0;background:var(--ui-surface);box-shadow:none;border-radius:var(--ui-radius)}
+:root .shell .about-page .about-author {background:var(--ui-wash);border-radius:var(--ui-radius)}
+:root .shell .about-page .about-hero img {width:64px;height:64px}
+:root .shell .about-page .about-facts>div {border-color:var(--ui-line)}
+/* Settings and dialogs share a type scale but have different scroll containers. */
+:root[data-skin] .shell.compact-workbench>.settings-inline {
+  background:var(--ui-surface);gap:12px 0;padding:16px var(--ui-pad);
+}
+:root .shell .settings-page-header p {display:none}
+:root[data-skin] .shell.compact-workbench .settings-inline .settings-tabs {padding-right:12px;border-right:1px solid var(--ui-line)}
+:root[data-skin] .shell.compact-workbench .settings-inline .settings-tabs button.active {
+  background:var(--ui-select)!important;box-shadow:none!important;
+}
+:root[data-skin] .shell.compact-workbench .settings-inline>.modal {
+  background:transparent;border:0;border-radius:0;padding:4px 12px 16px 20px;box-shadow:none;
+}
+:root .settings-inline>.modal>header {margin-bottom:12px}
+:root .settings-inline>.modal>header h2 {font-size:17px;font-weight:600}
+:root .settings-inline :is(.play-mode-choice,.plugin-center article,.config-recovery-panel,.display-scale-settings,.nav-visibility-settings) {box-shadow:none;border-radius:var(--ui-radius);border-color:var(--ui-line)}
+:root .settings-inline .play-mode-choice[aria-pressed=true] {background:var(--ui-select);border-color:var(--ui-focus)}
+:root .settings-inline .plugin-heading {align-items:center}
+:root .settings-inline .plugin-card-footer {padding-top:12px;border-color:var(--ui-line)}
+:root .settings-inline .all-logs>div {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:12px;overflow-wrap:anywhere;padding:8px;border-bottom:1px solid var(--ui-line)}
+:root .settings-inline .all-logs time {color:var(--ui-muted)}
+:root .settings-inline .all-logs>.hint {margin:24px auto;text-align:center}
+:root .first-use-page .first-use-panel {border-radius:10px;box-shadow:none}
+:root .shell>.modal-mask:not(.settings-inline) {backdrop-filter:none;background:rgb(25 20 16 / 32%)}
+:root .shell>.modal-mask:not(.settings-inline)>.modal {
+  --dialog-pad:clamp(12px,2vw,20px);
+  --dialog-bg:var(--ui-surface);
+  background:var(--dialog-bg);padding:0 var(--dialog-pad);
+  border-radius:10px;border:1px solid var(--ui-line);max-height:calc(100dvh - 40px);
+  box-shadow:0 8px 32px rgb(28 22 16 / 12%);scroll-padding-block:72px;overscroll-behavior:contain
+}
+:root .shell>.modal-mask:not(.settings-inline)>.modal>header,
+:root .shell>.modal-mask:not(.settings-inline)>.modal>footer {
+  position:sticky;z-index:4;background:var(--dialog-bg);padding-block:12px;gap:8px;flex-wrap:wrap
+}
+:root .shell>.modal-mask:not(.settings-inline)>.modal>header {top:0;margin-bottom:12px;border-bottom:1px solid var(--ui-line)}
+:root .shell>.modal-mask:not(.settings-inline)>.modal>header .eyebrow {display:none}
+:root .shell>.modal-mask:not(.settings-inline)>.modal>header h2 {font-size:18px;margin:0}
+:root .shell>.modal-mask:not(.settings-inline)>.modal>footer {bottom:0;margin-top:16px;border-top:1px solid var(--ui-line)}
+:root .shell>.modal-mask:not(.settings-inline)>.modal:not(:has(>footer)) {padding-bottom:16px}
+:root .shell .modal[data-dialog=meta] .identity-banner {padding:8px 12px;background:var(--ui-wash);display:flex;align-items:center;gap:12px}
+.role-preference-fold {margin-top:12px;padding-block:10px;border-block:1px solid var(--ui-line)}
+.role-preference-fold summary {cursor:pointer;color:var(--ui-ink);font-weight:500}
+.role-preference-fold[open] summary {margin-bottom:12px}
+@media(max-width:900px){
+  :root .shell .toolbox .toolbox-item {min-height:80px;padding-block:12px}
+  :root .shell .window-canvas-page .canvas-toolbar {gap:6px}
+  :root[data-skin] .shell.compact-workbench .settings-inline>.modal {padding:8px 12px}
+  :root .shell.plans-page .plan-summary {font-size:12px}
+}
+/* Size columns by the member pane, including top navigation and collapsed sidebar. */
+:root .shell.plans-page .workspace-header {background:transparent;min-height:38px}
+:root .shell.plans-page .plan-list .plan-tile {padding:0}
+:root .shell.plans-page .plan-list .plan-tile.drop-target {border:1px dashed var(--ui-focus)}
+:root .shell.plans-page .scheme-editor .plan-save-status:not(.error) {color:var(--ui-muted)}
+:root .shell.plans-page .scheme-editor .scheme-members {container-type:inline-size}
+:root .shell.plans-page .scheme-editor.member-view-table :is(.scheme-member,.member-table-head) {
+  min-width:0;
+  grid-template-columns:minmax(58px,1.15fr) minmax(56px,1fr) 74px 72px 140px;
+  column-gap:6px;
+}
+:root .shell.plans-page .scheme-editor.member-view-table .member-actions {gap:3px}
+@container (max-width:480px) {
+  :root .shell.plans-page .scheme-editor.member-view-table :is(.scheme-member,.member-table-head) {
+    grid-template-columns:minmax(56px,1fr) minmax(52px,1fr) 64px 128px;
+    min-width:326px;column-gap:4px
+  }
+  :root .shell.plans-page .scheme-editor.member-view-table :is(.member-size,.member-table-head>span:nth-child(3)) {display:none}
+  :root .shell.plans-page .scheme-editor.member-view-table .member-actions {gap:0}
+}
+:root .shell.plans-page .monitor-frame .stage-window {container-type:size}
+@container (max-height:40px) {
+  :root .shell.plans-page .monitor-frame .stage-window small {display:none}
+}
+:root .shell .settings-inline .settings-page-header {margin-bottom:0}
+:root .shell .settings-inline .modal>header .eyebrow {display:none}
+:root .shell .modal[data-dialog=meta] .identity-banner {justify-content:flex-start;flex-direction:row}
+:root .shell .modal[data-dialog=meta] .identity-banner span {margin:0}
+:root .shell .modal[data-dialog=meta] .field-label {margin-top:12px}
+:root .shell .modal[data-dialog=meta] .identity-banner strong {overflow-wrap:anywhere}
+:root .shell .settings-inline .modal .plugin-center .plugin-heading .plugin-badge {white-space:nowrap}
+:root .shell .toolbox .toolbox-slot:focus-within .toolbox-item {background:var(--ui-wash)}
+
+
+@container (max-width:338px) {
+  :root .shell.plans-page .scheme-editor.member-view-table :is(.scheme-member,.member-table-head) {
+    min-width:242px;grid-template-columns:minmax(52px,1fr) 60px 112px;column-gap:3px;padding-inline:4px;
+  }
+  :root .shell.plans-page .scheme-editor.member-view-table :is(.member-server,.member-table-head>span:nth-child(2)) {display:none}
+  :root .shell.plans-page .scheme-editor.member-view-table .scheme-member>div:first-child>small:not(.error) {
+    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  :root .shell.plans-page .scheme-editor.member-view-table .member-actions .member-icon-button {width:28px}
+}
+
+/* Freeze role labels while reviewing daily and weekly columns. */
+:root .shell .checklist .overview-table :is(thead th:first-child,tr[data-role-key]>td:first-child) {
+  position:sticky;left:0;z-index:1;background:var(--ui-surface);box-shadow:1px 0 var(--ui-line)
+}
+:root .shell .checklist .overview-table thead th:first-child {top:0;z-index:3;background:var(--ui-wash)}
+:root .shell .checklist .overview-table tr[data-role-key]:hover>td:first-child {background:var(--ui-wash)}
+:root .shell .performance-page .window-item[aria-pressed=true] {background:var(--ui-select);border-color:var(--ui-line)}
+:root .shell .performance-page .window-item[aria-pressed=true]::before {background:var(--ui-focus)}
+:root .shell .performance-page .detail {box-shadow:none;border-radius:var(--ui-radius)}
+:root .workspace-document.bounty-document :is(.filter-count,.display-controls,.view-note,.page-help,.workspace-status) {
+  margin:4px 0!important;padding-block:0;line-height:1.65;
+}
+:root .workspace-document.bounty-document :is(.filter-count,#errors,.view-note):empty {display:none}
+:root .workspace-document.bounty-document :is(.view-note,.page-help) {color:var(--ui-muted);font-size:12px}
+:root .workspace-document.bounty-document #records .empty {border:0;background:var(--ui-wash);border-radius:var(--ui-radius)}
+:root .workspace-document.shop-document .main-dialog-footer {background:var(--ui-surface);border-top:1px solid var(--ui-line)}

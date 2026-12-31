@@ -3,6 +3,7 @@ from unittest.mock import patch
 import time,datetime as dt
 import desktop_api,mail_reader,role_reader
 root=Path(__file__).resolve().parent/'test-results'/('mail-batch-'+str(time.time_ns()));api=desktop_api.DesktopApi(root)
+assert api.command('green_mode',{'enabled':False})['ok']
 def envelope(who):
  return {'role':{'nickname':'独立角色'+str(who),'short_id':who,'server_id':10084},'loaded_count':2,'dojo_mails':[{'uid':'mail-'+str(who),'type':400179,'reason':'gym2_attack','time':int(dt.datetime.now().timestamp())-10,'items':[[490001,2],[900001,12345]]}]}
 calls=[]

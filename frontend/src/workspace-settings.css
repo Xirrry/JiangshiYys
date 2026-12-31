@@ -1,0 +1,180 @@
+/* Shared page chrome. Keep the shell's navigation offsets and the theme samples intact. */
+:root[data-skin] .shell.compact-workbench {
+  --settings-side: var(--launcher-sidebar-width,168px);
+  --settings-pane: var(--skin-surface,#fffbf5);
+  --settings-selected: var(--skin-selection,#eee3d0);
+  @media (max-width:1200px) { --settings-side: var(--launcher-sidebar-width,150px); }
+
+  & > .settings-inline {
+    inset:var(--navH,0px) 0 var(--foot,0px) var(--navW,var(--settings-side)) !important;
+    display:grid;
+    grid-template-columns:clamp(132px,15vw,185px) minmax(0,960px);
+    grid-template-rows:auto minmax(0,1fr);
+    justify-content:center;
+    gap:14px 20px;
+    padding:16px;
+    background:var(--skin-base,#f6f2e9);
+    color:var(--skin-text,#38352f);
+  }
+  & .settings-page-header { grid-column:1/-1 }
+  & .settings-tabs {
+    flex-flow:column nowrap;
+    overflow:auto;
+    align-self:stretch;
+    gap:3px;
+    border:0;
+    padding:0;
+  }
+  & .settings-tabs button {
+    flex:none;
+    text-align:left;
+    padding:8px 13px;
+    font-size:13px;
+    color:var(--skin-text,#42392f)!important;
+    background:transparent!important;
+    border:1px solid transparent!important;
+    box-shadow:none!important;
+  }
+  & .settings-tabs button:hover { background:var(--settings-selected)!important }
+  & .settings-tabs button.active {
+    background:var(--settings-pane)!important;
+    border-color:var(--skin-border,#e5d9c7)!important;
+    box-shadow:inset 3px 0 var(--skin-accent,#785b40)!important;
+  }
+  & .settings-inline>.modal {
+    min-width:0;
+    height:100%;
+    padding:18px;
+    background:var(--settings-pane);
+  }
+  & :is(.settings-inline>.modal,.assistant-page .card) {
+    border-color:var(--skin-border,#e5d9c7)!important;
+    border-radius:9px;
+  }
+  & :is(.settings-page-header,.assistant-page>.page-header) {
+    background:transparent!important;
+    border:0;
+    padding:0;
+    margin:0;
+    & h1 {font-size:20px!important;font-weight:500;line-height:1.4;margin:0}
+    & p {font-size:12px;margin:4px 0 0;color:var(--skin-muted,#746650)}
+  }
+  & .settings-inline {
+    & .skin-grid {max-width:none;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;padding:4px}
+    & .skin-choice {border-radius:7px!important;white-space:normal}
+    & .skin-sample {height:68px;padding:9px;gap:5px}
+    & .skin-sample-bar {height:8px}
+    & .skin-caption {padding:9px}
+    & .skin-caption strong {font-size:14px}
+    & .skin-caption small {font-size:11px}
+    & .play-mode-choice.selected {box-shadow:inset 3px 0 var(--skin-accent,#785b40)!important;background:var(--settings-selected)!important}
+  }
+  & .assistant-page {
+    & .assistant-tabs {gap:4px;padding:0 0 8px;margin:0;flex:none}
+    & .assistant-tabs button {
+      padding:6px 13px;
+      background:transparent!important;
+      border:1px solid transparent!important;
+      color:var(--skin-text,#42392f)!important;
+    }
+    & .assistant-tabs button:hover, & .plan-panel :is(th,.group-heading td,.choices label) {background:var(--settings-selected)!important}
+    & .assistant-tabs button[aria-pressed=true], & .plan-panel button.chosen {
+      background:var(--settings-selected)!important;
+      border-color:var(--skin-border,#ddceb7)!important;
+      box-shadow:inset 0 -2px var(--skin-accent,#785b40);
+    }
+    & .plugin-workspace .runtime-layout {min-height:200px;flex-basis:200px}
+    & .runtime-logs .plugin-logs {min-height:120px;flex-basis:120px;height:auto}
+    & .plan-panel input[type=checkbox] {accent-color:var(--skin-accent,#785b40)}
+  }
+}
+:root[data-skin=dawn] .shell.compact-workbench {
+  --settings-pane: rgb(255 255 255 / 52%);
+  & > .settings-inline {background:transparent}
+  & .assistant-page .plugin-logs {background:rgb(255 255 255 / 40%)}
+}
+
+:root[data-skin] .shell.compact-workbench {
+  & .settings-inline .config-recovery-eyebrow {display:none}
+  & .settings-inline #config-recovery-title {font-size:16px}
+  & .settings-inline input[type=radio] {accent-color:var(--skin-accent,#785b40)}
+  & .assistant-page .plan-panel {
+    & .card:has(>.roster) {overflow-x:auto}
+    & .roster {min-width:700px}
+    & .roster .person {white-space:normal;overflow-wrap:anywhere;max-width:145px}
+    & .roster .meter progress {min-width:0;flex-shrink:1}
+    & .roster tr.chosen {background:var(--settings-selected)}
+    & .roster td:nth-child(2) {overflow-wrap:anywhere}
+    @media (max-width:1200px) {
+      & .roster :is(td,th) {padding-inline:4px}
+      & .roster .meter {gap:4px}
+      & .roster .meter progress {width:48px}
+      & .roster .person {max-width:112px;padding-inline:3px}
+      & .overview button {gap:6px;padding:9px}
+    }
+  }
+}
+
+
+:root[data-skin] .shell.compact-workbench {
+ & .about-page {overflow:auto;color:var(--skin-text,#39352f)}
+ & .about-page>section {width:min(100%,860px);margin:0 auto}
+ & .about-page h1 {font-size:20px;font-weight:500;margin:0 0 16px}
+ & .about-page .about-content {background:var(--settings-pane);border:1px solid var(--skin-border,#e5d9c7);border-radius:10px;padding:22px}
+ & .about-page :is(.about-author,.about-facts>div,.about-update-shortcut) {background:var(--settings-selected);border-color:var(--skin-border,#e5d9c7)}
+ & .about-page :is(h2,strong,dd,.about-version) {color:var(--skin-text,#39352f)!important}
+ & .about-page :is(p,dt,.about-label,.about-links span) {color:var(--skin-muted,#746650)!important}
+ & .inline-tool {background:transparent}
+ & .inline-tool>.quick-switch {max-width:680px;width:100%;margin:0 auto}
+}
+
+:root[data-skin] .shell.compact-workbench {
+ & .about-page :is(.about-hero,.about-update-shortcut,.about-facts>div) {
+   border-color:var(--skin-border,#e5d9c7)!important;
+   background:transparent!important;
+ }
+ & .about-facts>div {padding-inline:4px}
+ & .about-page .about-author {background:color-mix(in srgb,var(--settings-selected) 55%,transparent)}
+ & .about-page .about-author p {color:var(--skin-text,#453e34)!important}
+ & .about-page .about-links {margin-top:10px}
+ &.nav-top>.sidebar>.nav-item {flex:none}
+ &:not(.nav-top)>.sidebar {overflow-y:auto;scrollbar-width:thin}
+ &:not(.nav-top)>.sidebar>.nav-item {flex:none}
+ @media(max-height:820px) {
+  &:not(.nav-top)>.sidebar:has([data-shortcut])>.nav-item {min-height:34px;height:36px;padding-block:5px;margin-block:1px}
+ }
+}
+
+/* Navigation placement is shared by all palettes. Detached views have no main navigation. */
+:root[data-skin] .shell.compact-workbench {
+  & .nav-position {
+    display:flex;align-items:center;gap:6px;margin-bottom:18px;padding:10px 12px;
+    background:var(--settings-pane);border:1px solid var(--skin-border,var(--line));border-radius:6px;
+  }
+  & .nav-position button {min-width:58px}
+  & .nav-position button:first-child {margin-left:auto}
+  & .nav-position button[aria-pressed=true] {
+    background:var(--settings-selected);box-shadow:inset 0 -2px var(--skin-accent,var(--red));
+  }
+  &.nav-top {
+    --navH:49px;--navW:0px;--launcher-sidebar-width:0px;
+    & > .main {
+      margin-left:0!important;margin-top:var(--navH);
+      height:calc(100% - var(--navH) - var(--foot,0px))!important;
+    }
+    & > .sidebar {
+      position:absolute;inset:0 0 auto;width:100%!important;height:var(--navH);
+      flex-direction:row;align-items:center;gap:4px;padding:5px 15px!important;
+      overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;border-right:0;
+    }
+    & .sidebar :is(.brand,.sidebar-nav-heading,.nav-icon,.sidebar-bottom p,.sidebar-bottom small){display:none}
+    & .sidebar-bottom{margin:0 0 0 auto;padding:0;display:flex;flex:none;border:0}
+    & .nav-item{flex:none;width:auto;white-space:nowrap;gap:4px;padding:6px 11px;margin:0;min-height:36px}
+    & .nav-item.active{background:none;font-weight:600}
+    & .nav-item.active:before{
+      inset:auto auto 0 calc(50% - 12px);width:24px;height:3px;border-radius:6px;
+      background:var(--skin-accent,var(--red));
+    }
+    @media(max-width:1200px){ & .nav-item{padding-inline:6px} }
+  }
+}

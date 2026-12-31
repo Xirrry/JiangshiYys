@@ -47,3 +47,32 @@ html:has(>.workspace-document),html:has(.workspace-document){height:100%;overflo
 :root[data-ui-adapted=true] .sidebar{width:var(--launcher-sidebar-width)!important}
 :root[data-ui-adapted=true] .shell>.main{margin-left:var(--launcher-sidebar-width)!important}
 :root[data-ui-adapted=true] .workspace-header h1{font-size:25px!important}
+
+/* Workspace theme alignment */
+/* Keep toolbar alignment independent of the native date/select widget's intrinsic height. */
+:root :is(.workspace-page,.workspace-document,.management-page) :is(.workspace-actions,.workspace-filters) :is(button,select,input:not([type=checkbox],[type=radio]),summary){
+ height:36px!important;min-height:36px!important;box-sizing:border-box;line-height:18px!important;padding-block:0!important
+}
+:root :is(.workspace-actions,.workspace-filters) summary{display:flex;align-items:center}
+:root:is([data-skin=ink],[data-skin=mist],[data-skin=bamboo]) :is(.workspace-page,.workspace-document,.management-page){
+ --workspace-ink:var(--skin-text);
+ --workspace-bg:var(--skin-base);
+ --workspace-line:var(--skin-border);
+ --workspace-accent:var(--skin-accent);
+ & .workspace-header{margin-bottom:12px!important;gap:8px!important}
+ & .workspace-header h1{font-size:20px!important;font-weight:500!important;margin:0!important;color:var(--skin-text)!important}
+ & .workspace-header :is(p,.sub){color:var(--skin-muted)!important}
+}
+
+:root:is([data-skin=ink],[data-skin=bamboo],[data-skin=mist]) .shell{
+ & .roles-card{border-color:var(--skin-border)!important}
+ & :is(.workspace-filters,.workspace-actions,.role-toolbar) :is(input:not([type=checkbox],[type=radio]),select,button:not(.primary,.dojo-primary)){
+  color:var(--skin-text)!important;background-color:var(--skin-surface);border-color:var(--skin-border)
+ }
+ & .workspace-filters label{color:var(--skin-muted)}
+ & .workspace-actions :is(.primary,.dojo-primary){background:var(--skin-accent)!important;color:var(--skin-on-accent)!important}
+}
+
+:root .shell .workspace-header .monitor-buttons button{height:36px!important;min-height:36px!important;line-height:18px!important;padding-block:0!important}
+:root .shell .monitor-buttons label{display:flex;align-items:center;gap:6px}
+:root .shell .monitor-buttons input[type=checkbox]{margin:0}

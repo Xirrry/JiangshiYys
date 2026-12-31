@@ -145,6 +145,13 @@ class Instance:
     def _activate_attached(self):
         with self._lifecycle:
             if not self._stop.is_set() and self._hwnd:
+                # A tray Hide changes WinForms.Visible. Keep the managed state
+                # aligned when a duplicate process asks us to show the window.
+                if self._native is not None:
+                    try:
+                        self._native.Show()
+                    except Exception:
+                        return  # The form may already be disposing.
                 self._focus_window(self._hwnd, os.getpid(), synchronous=True)
 
     def _listen(self):

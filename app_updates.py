@@ -165,7 +165,15 @@ class UpdateManager:
             raise ValueError('更新设置无效')
         with self.lock:
             self.preferences.parent.mkdir(parents=True, exist_ok=True)
-            self.preferences.write_text(json.dumps({'auto_check': enabled}), encoding='utf-8')
+            temp = self.preferences.with_suffix(f'.{uuid.uuid4().hex}.tmp')
+            try:
+                with temp.open('x', encoding='utf-8') as stream:
+                    json.dump({'auto_check': enabled}, stream)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                temp.replace(self.preferences)
+            finally:
+                temp.unlink(missing_ok=True)
             self.auto = enabled
         return self.status()
 

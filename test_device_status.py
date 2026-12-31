@@ -4,10 +4,10 @@ import threading,time
 import desktop_api,device_identity
 root=Path(__file__).resolve().parent/'test-results'/('device-status-'+str(time.time_ns()));(root/'data').mkdir(parents=True)
 api=desktop_api.DesktopApi(root);profile=device_identity.new_profile();profile['enabled']=True
-api._save({'accounts':[{'id':'a','confirmed':True,'device_identity':profile}],'pending':[]})
+api._save({'green_mode':False,'accounts':[{'id':'a','confirmed':True,'device_identity':profile}],'pending':[]})
 state={'pid':123,'stamp':456};session=Mock(pid=123,stamp=456);session.process_ended.return_value=False
 session.read_status.return_value={'active':True,'api_calls':[1,2,3,4]}
-with patch.object(api,'_state',side_effect=lambda key:dict(state)),patch.object(api,'_running',return_value=True):
+with patch.object(api._app,'process_stamp',side_effect=lambda pid:state['stamp']),patch.object(api,'_state',side_effect=lambda key:dict(state)),patch.object(api,'_running',return_value=True):
     assert api.command('device_check',{'id':'a'})['data']['phase']=='unverified'
     assert api.command('device_check',{'id':'a'})['data']['hint']
     api._device_sessions['a']=session
@@ -25,6 +25,8 @@ with patch.object(api,'_state',side_effect=lambda key:dict(state)),patch.object(
             if ok:api._lock.release()
         thread=threading.Thread(target=worker);thread.start();thread.join(1)
         assert acquired==[True]
+        assert not api.command('green_mode',{'enabled':True})['ok']
+        assert not api.command('device_check',{'id':'a'})['ok']
         return {'active':True,'api_calls':[1,2,3,4]}
     session.read_status.side_effect=unlocked_read
     assert api.command('device_check',{'id':'a'})['data']['phase']=='checked'

@@ -34,3 +34,28 @@ await fail.run(['a','b'],ctx);assert.equal(calls.length,0);assert(fail.snapshot(
 preflightFail=false;await fail.retry();clock+=180001;fail.reconcile({});assert(fail.snapshot().items.every(x=>x.status==='failed'));
 const abort=new AbortController();const wait=abortableDelay(300000,abort.signal);abort.abort();assert.equal(await wait,false);
 console.log('PASS: separate submission/readiness; stale results ignored; failed-only retry keeps original layout; stop during long delay/API request; existing windows reused; preflight before dispatch; timeout and cancellable timer. No game/API calls.');
+
+{
+  const sent=[], smart={...ctx,options:{smart_launch:true}};
+  let denied=true;
+  const queue=createLaunchQueue({
+    preflight:async()=>{},
+    probe:async(id,mode)=>{
+      assert.equal(mode,'load');
+      return denied&&id==='a'?{process_error:'PID blocked'}:{cpu:10,available_mb:8000};
+    },
+    dispatch:async(id,token,options,step)=>{sent.push([id,step.first]);return {reused:true}}
+  });
+  await queue.run(['a','b','c'],smart);
+  assert.deepEqual(sent,[['b',true],['c',false]]);
+  assert.deepEqual(queue.snapshot().items.map(x=>x.status),['failed','ready','ready']);
+  assert.equal(queue.snapshot().items[0].error,'PID blocked');
+  denied=false;await queue.retry();
+  assert.deepEqual(sent.at(-1),['a',true]);
+  assert.equal(sent.length,3);
+  const blocked=createLaunchQueue({preflight:async()=>{},probe:async()=>({cpu:null}),dispatch:async()=>{sent.push('unexpected')}});
+  await blocked.run(['a','b'],smart);
+  assert.equal(sent.length,3);
+  assert(blocked.snapshot().items.every(x=>x.status==='failed'));
+  console.log('PASS: one inaccessible process isolated, manual retry, system load failures still stop queue');
+}

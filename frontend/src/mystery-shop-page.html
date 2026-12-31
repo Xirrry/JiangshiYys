@@ -263,7 +263,32 @@ $('main-dialog').addEventListener('close',()=>{draftMains=null;renderMainOptions
 $('main-dialog').addEventListener('cancel',event=>{if(busy)event.preventDefault()});
 $('main-search').oninput=renderMainOptions;
 $('save-mains').onclick=async()=>{if(busy)return;const keys=[...(draftMains||new Set((state.main_targets||[]).map(x=>x.key)))];busy=true;renderMainOptions();try{state=await pywebview.api.mains(keys);draftMains=null;$('bond-status').textContent='设置已保存'}catch(e){$('bond-status').textContent=e.message||String(e)}finally{busy=false;render()}};
-async function init(){try{state=await pywebview.api.load();render();await refreshWindows()}catch(e){$('status').textContent=e.message||String(e)}}
+let transferring=true
+function captureDetachedState(){
+ if(transferring||busy||document.querySelector('dialog[open]'))throw Error('请先完成当前操作或关闭弹窗')
+ const fields={}
+ for(const el of document.querySelectorAll('.workspace-filters [id],#window,#sort,#focus-main')){
+  if(el.matches('select,input'))fields[el.id]=el.type==='checkbox'?el.checked:el.value
+ }
+ return {fields,scroll:document.querySelector('#records,#content')?.scrollTop||0,shopView,focusMainKey}
+}
+async function init(){
+ const incoming=typeof incomingTabState==='undefined'?null:incomingTabState
+ if(incoming){shopView=incoming.shopView;focusMainKey=incoming.focusMainKey}
+ try{
+  try{state=await pywebview.api.load();render();await refreshWindows()}catch(e){$('status').textContent=e.message||String(e)}
+  if(!incoming)return
+  for(const [id,value] of Object.entries(incoming.fields)){
+   const el=document.getElementById(id)
+   if(!el)continue
+   if(el.type==='checkbox')el.checked=value
+   else if(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===value))el.value=value
+  }
+  render()
+  const list=document.querySelector('#records,#content')
+  if(list)list.scrollTop=incoming.scroll
+ }finally{transferring=false}
+}
 setInterval(()=>{if(!busy)render()},30000);
 if(window.pywebview?.api)init();else window.addEventListener('pywebviewready',init,{once:true});render();
 </script></html>

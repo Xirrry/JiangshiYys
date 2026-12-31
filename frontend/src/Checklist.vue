@@ -1,4 +1,5 @@
 <script setup>
+const transfer=defineProps({incomingState:Object})
 import ReadToolbar from './ReadToolbar.vue';
 import {useChecklistRoleDrag} from './checklist-role-drag.js';
 import {freshnessTip} from './checklist-freshness.js';
@@ -53,17 +54,57 @@ function roleProgress(r){const ts=r.tasks.filter(t=>t.enabled&&!t.monitor&&remin
 function prayerName(t){const names=[...new Set((t.parts||[]).map(p=>p.hero_name).filter(Boolean))];return names.length===1?names[0]:''}
 const sourceTip=freshnessTip;
 async function call(action,payload={}){const r=await window.pywebview.api.task_checklist(action,payload);if(!r.ok)throw Error(r.error);return r.data}
-async function load(){try{data.value=await call('load');if(!role.value)roleKey.value=data.value.roles[0]?.key||''}catch(e){message.value=e.message}}
-async function change(task,payload){try{await call('set',{role:roleKey.value,task:task.id,...payload});await load()}catch(e){message.value=e.message}}
+let loadRevision=0
+async function load(){
+ const revision=++loadRevision
+ const previous=data.value
+ try{
+  const snapshot=await call('load')
+  if(revision!==loadRevision||previous!==data.value)return
+  data.value=snapshot
+  if(!role.value)roleKey.value=data.value.roles[0]?.key||''
+ }catch(e){if(revision===loadRevision)message.value=e.message}
+}
+let pendingChanges=0
+async function change(task,payload,role=roleKey.value){
+ const revision=++loadRevision
+ pendingChanges++
+ try{
+  const snapshot=await call('set',{role,task:task.id,...payload})
+  if(revision===loadRevision){
+   if(Array.isArray(snapshot?.roles))data.value=snapshot
+   else await load()
+  }
+ }catch(e){message.value=e.message}
+ finally{pendingChanges--}
+}
 async function read(target='all',chosenRole=''){if(busy.value)return;busy.value=true;message.value='';readResults.value=[];readDetails.value=false;try{const r=await backgroundRead('checklist',chosenRole?{role:chosenRole}:{target});readResults.value=r.results||[];await load()}catch(e){message.value=e.message}finally{busy.value=false}}
 function openRole(key,tab='daily'){roleKey.value=key;period.value=tab;settings.value=false}
-async function toggleAll(enabled){for(const t of tasks.value)await change(t,{enabled})}
+const toggling=ref(false)
+async function toggleAll(enabled){
+ if(toggling.value)return
+ toggling.value=true
+ const role=roleKey.value
+ try{for(const task of tasks.value)await change(task,{enabled},role)}
+ finally{toggling.value=false}
+}
 async function refreshReadControls(){await loadWindows();await load();if(windowError.value)message.value=windowError.value}
-let monitorTimer;onMounted(()=>{refreshReadControls();monitorTimer=setInterval(()=>{if(!busy.value)load()},15000)});onUnmounted(()=>clearInterval(monitorTimer));
+let monitorTimer;onMounted(()=>{refreshReadControls().then(()=>requestAnimationFrame(()=>{if(taskScroller.value)taskScroller.value.scrollTop=transfer.incomingState?.scroll||0}));monitorTimer=setInterval(()=>{if(!busy.value&&!pendingChanges&&!document.hidden)load()},15000)});onUnmounted(()=>{loadRevision++;clearInterval(monitorTimer)});
+const transferFields={period,roleKey,filter,roleSearch,windowKey}
+for(const [key,field] of Object.entries(transferFields)){
+ if(transfer.incomingState&&Object.hasOwn(transfer.incomingState,key))field.value=transfer.incomingState[key]
+}
+function captureDetachedState(){
+ if(busy.value||settings.value||snapshotsOpen.value||groupEditing.value)throw Error('请先完成当前操作或关闭弹窗')
+ const state=Object.fromEntries(Object.entries(transferFields).map(([key,field])=>[key,field.value]))
+ state.scroll=taskScroller.value?.scrollTop||0
+ return JSON.parse(JSON.stringify(state))
+}
+defineExpose({captureDetachedState})
 </script>
 <template>
 <div class="checklist workspace-page">
- <header class="workspace-header"><div><h1>日常清单</h1><p>每日与每周安排，一眼看清还剩什么</p></div><ReadToolbar :windows="windows" v-model="windowKey" :busy="busy||windowLoading" @refresh="refreshReadControls" @read="read($event)" @all="read('all')"><template #current><button v-if="period!=='overview'" :disabled="busy||!role" @click="read('all',roleKey)">读取当前角色</button></template></ReadToolbar></header>
+ <header class="workspace-header"><div><h1>日常清单</h1></div><slot/><ReadToolbar :windows="windows" v-model="windowKey" :busy="busy||windowLoading" @refresh="refreshReadControls" @read="read($event)" @all="read('all')"><template #current><button v-if="period!=='overview'" :disabled="busy||!role" @click="read('all',roleKey)">读取当前角色</button></template></ReadToolbar></header>
 
  <div class="bar"><div class="tabs workspace-view-switch"><button :class="{chosen:period==='overview'}" :aria-pressed="period==='overview'" @click="period='overview'">全部角色</button><button :class="{chosen:period==='daily'}" :aria-pressed="period==='daily'" @click="period='daily'">每日任务</button><button :class="{chosen:period==='weekly'}" :aria-pressed="period==='weekly'" @click="period='weekly'">每周任务</button></div><button class="group-manager-toggle" :aria-pressed="groupEditing" @click="groupEditing=!groupEditing">{{groupEditing?'收起分组管理':'分组管理'}}</button><span class="period-label">{{period==='weekly'?data.week:data.day}}{{period==='weekly'?' 起的一周':''}}</span></div>
  <TaskSettingSnapshots v-if="snapshotsOpen&&role" :source="role" :roles="data.roles" :snapshots="data.snapshots||[]" :groups="data.groups||[{id:'',name:'未分组'}]" @updated="data=$event" @close="snapshotsOpen=false"/>
@@ -72,7 +113,7 @@ let monitorTimer;onMounted(()=>{refreshReadControls();monitorTimer=setInterval((
  <ChecklistGroups v-if="groupEditing" :busy="drag.saving.value" :roles="data.roles" :archived-roles="data.archived_roles||[]" :groups="data.groups||[{id:'',name:'未分组'}]" @action="groupAction" @close="groupEditing=false"/>
  <ChecklistOverview v-if="period==='overview'" :roles="data.roles" :groups="data.groups" :busy="busy" :group-action="groupAction" @open="openRole" @read="read('all',$event)"/>
  <div v-else class="layout"><aside class="role-nav"><div class="role-nav-head"><span>角色</span><small>{{data.roles.length}} 位</small></div><input class="role-search" aria-label="搜索清单角色" placeholder="搜索角色 / 区服" v-model="roleSearch"><div class="role-scroll" @click.capture="drag.click($event)" :aria-busy="drag.saving.value"><section v-for="g in roleGroups" :key="g.id" class="nav-role-group"><button v-if="g.showHeader" class="nav-group-toggle" @keydown="moveGroupKey($event,g.id)" :data-checklist-group="g.id" draggable="true" @dragstart="drag.startGroup($event,g.id)" @dragend="drag.clear" title="拖动分组标题调整顺序，或按 Alt + ↑ / ↓ 移动分组" :class="{'drag-group-target':drag.hoverGroup.value===g.id,'role-dragging':drag.groupDragged.value===g.id,'role-drop-before':drag.groupHovered.value===g.id&&!drag.groupAfter.value,'role-drop-after':drag.groupHovered.value===g.id&&drag.groupAfter.value}" @dragover="drag.overGroup($event,g.id)" @drop="drag.drop($event,g.id)" :aria-expanded="!!roleSearch||!g.collapsed" @click="groupAction({action:'toggle',id:g.id,collapsed:!g.collapsed})"><span>{{roleSearch||!g.collapsed?'▾':'▸'}} {{g.name}}</span><small>{{g.rows.length}}</small></button><div v-if="roleSearch||!g.collapsed"><button v-for="r in g.rows" :key="r.key" draggable="true" :data-checklist-role="r.key" :class="{selected:r.key===roleKey,'role-dragging':drag.dragged.value===r.key,'role-drop-before':drag.hovered.value===r.key&&!drag.after.value,'role-drop-after':drag.hovered.value===r.key&&drag.after.value}" @dragstart="drag.start($event,r.key)" @dragend="drag.clear" @dragover="drag.overRole($event,r.key)" @drop="drag.drop($event,g.id,r.key)" title="拖动排序，拖到分组标题可移动分组" @click="roleKey=r.key"><span><strong>{{r.name}}</strong><small>{{r.server||'区服待识别'}}</small></span><em>{{roleProgress(r)}}</em></button></div></section><p v-if="!visibleRoles.length" class="role-empty">{{data.roles.length?'没有匹配的角色':'检测运行窗口后，角色会显示在这里。'}}</p></div></aside>
- <section v-if="role" class="task-panel" :class="{'editing-preferences':settings}"><div class="heading"><div class="role-title"><h2>{{role.name}}</h2><span>{{role.server}}</span><button class="preferences-toggle" :aria-pressed="settings" @click="settings=!settings">{{settings?'完成设置':'任务设置'}}</button></div><div v-if="settings" class="setting-actions"><button @click="snapshotsOpen=true">任务快照</button><button @click="toggleAll(true)">本类全开</button><button @click="toggleAll(false)">本类全关</button></div><label v-else><input type="checkbox" :checked="filter==='pending'" @change="filter=$event.target.checked?'pending':'all'"> 只看未完成</label></div>
+ <section v-if="role" class="task-panel" :class="{'editing-preferences':settings}"><div class="heading"><div class="role-title"><h2>{{role.name}}</h2><span>{{role.server}}</span><button class="preferences-toggle" :aria-pressed="settings" @click="settings=!settings">{{settings?'完成设置':'任务设置'}}</button></div><div v-if="settings" class="setting-actions"><button @click="snapshotsOpen=true">任务快照</button><button :disabled="toggling" @click="toggleAll(true)">本类全开</button><button :disabled="toggling" @click="toggleAll(false)">本类全关</button></div><label v-else><input type="checkbox" :checked="filter==='pending'" @change="filter=$event.target.checked?'pending':'all'"> 只看未完成</label></div>
  <p v-if="settings" class="preference-note">仅设置当前角色。重要任务优先展示；不提醒的任务保留记录，不计入待办与完成率。待领取统一不催领。</p>
  <div class="completion"><span><b>{{done}}</b> / {{monitored.length}} 已完成</span><div class="progress-track" role="progressbar" aria-label="清单完成进度" :aria-valuenow="done" :aria-valuemin="0" :aria-valuemax="monitored.length||1"><i :style="{width:(monitored.length?done/monitored.length*100:0)+'%'}"></i></div><span v-for="s in summary" :key="s.label" :class="s.tone">{{s.count}} {{s.label}}</span></div>
  <div class="list-columns" aria-hidden="true"><span>任务</span><span>当前进度</span><span>{{settings?'重要程度 / 监控':'状态'}}</span></div>

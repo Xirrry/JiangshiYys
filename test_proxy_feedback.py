@@ -4,6 +4,7 @@ import test_desktop_api as fixture
 import desktop_api
 
 api=fixture.api
+assert api.command('green_mode',{'enabled':False})['ok']
 root=fixture.root
 request_file=root/'data/laoyu-requests.json'
 trial_file=root/'data/proxy-trial-ui.json'

@@ -1,9 +1,12 @@
 <script setup>
 import {ref,onMounted,onUnmounted} from 'vue';
+import paletteCss from './skin-palette.css?raw';
 import workspaceCss from './workspace-layout.css?raw';
+import desktopCss from './desktop-ui.css?raw';
+import dataSkinCss from './dawn-data-pages.css?raw';
 import page from './bounty-page.html?raw';
 import {rewardIcons} from './bounty-icons.js';
-const props=defineProps({launchRole:Function,roleLabel:Function,roles:{type:Array,default:()=>[]}});
+const props=defineProps({incomingState:Object,launchRole:Function,roleLabel:Function,roles:{type:Array,default:()=>[]}});
 const frame=ref(null);
 async function launcherMessage(event){
  if(event.source!==frame.value?.contentWindow||event.data?.channel!=='bounty-launch')return;
@@ -25,7 +28,14 @@ async function launcherMessage(event){
 }
 onMounted(()=>window.addEventListener('message',launcherMessage));
 onUnmounted(()=>window.removeEventListener('message',launcherMessage));
+function captureDetachedState(){
+ const child=frame.value?.contentWindow
+ if(!child?.captureDetachedState)throw Error('页面正在加载，请稍后再试')
+ return child.captureDetachedState()
+}
+defineExpose({captureDetachedState})
 const bridge = `<script>
+const incomingTabState=${JSON.stringify(props.incomingState||null).replaceAll('<','\\u003c')};
 let launcherSequence=0;const launcherPending=new Map();
 function launcherRequest(action,payload){return new Promise((resolve,reject)=>{const id=++launcherSequence;launcherPending.set(id,{resolve,reject});parent.postMessage({channel:'bounty-launch',id,action,...payload},'*')})}
 addEventListener('message',event=>{if(event.source!==parent||event.data?.channel!=='bounty-launch-reply')return;const item=launcherPending.get(event.data.id);if(!item)return;launcherPending.delete(event.data.id);event.data.ok?item.resolve(event.data.data):item.reject(Error(event.data.error))});
@@ -38,7 +48,7 @@ window.pywebview = {api: {
  read: target => parent.pywebview.api.bounty_tasks('read', {target})
 }};
 <\/script>`;
-const content = page.replace('</style>','</style><style>'+workspaceCss+'</style>').replace('<script>', bridge + '<script>');
+const content = page.replace('<html lang="zh-CN">','<html lang="zh-CN" data-skin="'+document.documentElement.dataset.skin+'">').replace('</style>','</style><style>'+paletteCss+workspaceCss+dataSkinCss+desktopCss+'</style>').replace('<script>',()=>bridge+'<script>');
 </script>
 <template><iframe ref="frame" class="bounty-page" title="每日悬赏" :srcdoc="content"></iframe></template>
 <style scoped>

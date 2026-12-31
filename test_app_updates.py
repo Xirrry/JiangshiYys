@@ -37,6 +37,15 @@ for bad in ['http://github.com/' + u.REPO + '/releases', 'https://github.com.evi
 manager = u.UpdateManager(root, brand)
 assert manager.auto and manager.status()['phase'] == 'idle'
 manager.settings(False); assert not u.UpdateManager(root, brand).auto
+with patch.object(Path, 'replace', side_effect=PermissionError('fixture')):
+    try:
+        manager.settings(True)
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError('failed replacement must surface')
+assert not manager.auto and not u.UpdateManager(root, brand).auto
+assert not list(manager.preferences.parent.glob('update-preferences.*.tmp'))
 with patch.object(u, 'fetch', return_value=io.BytesIO(json.dumps([row()]).encode())):
     manager._work('check')
 assert manager.status()['phase'] == 'available'

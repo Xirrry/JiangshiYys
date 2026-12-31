@@ -40,6 +40,9 @@ with patch.object(desktop_api.threading,'Thread'):
     expected={'mute_all':True,'skip_intro':False,'lowest_graphics':False}
     assert api._app.launch.call_args.args[3]==expected
     key=api._proxies.save({'name':'fixture','host':'127.0.0.1','port':1080})
+    assert api._green_mode_enabled()
+    assert not api.command('proxy_bind',{'ids':['a'],'proxy_id':key})['ok']
+    assert api.command('green_mode',{'enabled':False})['ok']
     assert api.command('proxy_bind',{'ids':['a'],'proxy_id':key})['ok']
     api._proxy_trial_start=Mock(return_value='e'*32)
     assert api.command('start',{**base,'game_preferences':plan_a})['ok']

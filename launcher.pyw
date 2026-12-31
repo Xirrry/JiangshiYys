@@ -121,7 +121,7 @@ def private_dir(folder):
     return folder
 
 
-def process_stamp(pid):
+def process_stamp(pid, *, child_handle=None):
     """Creation time guards against Windows reusing a PID. Deny uncertain access."""
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
@@ -130,20 +130,47 @@ def process_stamp(pid):
     kernel.GetProcessTimes.restype = wintypes.BOOL
     kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-    handle = kernel.OpenProcess(0x100000 | 0x1000, False, pid)
+    handle = child_handle if child_handle is not None else kernel.OpenProcess(0x100000 | 0x1000, False, pid)
+    query_only = False
+    if child_handle is None and not handle and ctypes.get_last_error() == 5:
+        # Some processes allow time queries but deny SYNCHRONIZE.
+        query_only = True
+        handle = kernel.OpenProcess(0x1000, False, pid)
     if not handle:
-        if ctypes.get_last_error() == 87:
+        error = ctypes.get_last_error()
+        if error == 87:
             return None
-        raise OSError('无法确认账号进程是否仍在运行；请退出游戏后重试')
+        raise OSError(f'无法核实进程 PID {pid}（Windows 错误 {error}），请确认游戏已退出再重试')
     try:
-        if kernel.WaitForSingleObject(handle, 0) == 0:
+        if not query_only and kernel.WaitForSingleObject(handle, 0) == 0:
             return None
         times = [wintypes.FILETIME() for _ in range(4)]
         if not kernel.GetProcessTimes(handle, *(ctypes.byref(t) for t in times)):
             raise ctypes.WinError(ctypes.get_last_error())
+        if query_only:
+            kernel.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+            code = wintypes.DWORD()
+            if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
+                raise ctypes.WinError(ctypes.get_last_error())
+            if code.value != 259:  # STILL_ACTIVE
+                return None
         return (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
     finally:
-        kernel.CloseHandle(handle)
+        if child_handle is None:
+            kernel.CloseHandle(handle)
+
+
+def saved_game_stamp(pid):
+    """Only for a saved game PID, never for a controller or proxy."""
+    if type(pid) is not int or not 0 < pid <= 0xffffffff:
+        raise ValueError('旧游戏进程记录无效，已暂停该角色启动')
+    try:
+        return process_stamp(pid)
+    except OSError as error:
+        import role_reader
+        if role_reader.confirmed_other_process(pid):
+            return None
+        raise OSError(f'启动前核验旧游戏进程失败（PID {pid}）：{error}') from error
 
 
 def account_folder(base, account_id):
@@ -156,7 +183,7 @@ def prepare(base, game, account_id, preferences=None):
     private_dir(base)
     profile = private_dir(account_folder(base, account_id))
     state = read_json(profile / 'running.json', {})
-    if state.get('pid') and process_stamp(state['pid']) == state.get('stamp'):
+    if state.get('pid') and saved_game_stamp(state['pid']) == state.get('stamp'):
         raise ValueError('此账号仍在运行，请正常退出游戏后再修复资源目录')
     for rel in ('AppData', 'AppData/Roaming', 'AppData/Roaming/Netease',
                 'AppData/Roaming/Netease/Mpay', 'AppData/Local', 'AppData/Local/Temp',
@@ -191,7 +218,10 @@ def prepare(base, game, account_id, preferences=None):
     env = {k: v for k, v in os.environ.items() if k.upper() not in overrides}
     env.update(overrides)
     import game_preferences
-    prefs = game_preferences.resolve(read_json(CONFIG, {}), account_id) if preferences is None else game_preferences.normalize(preferences)
+    import image_sharing
+    config = read_json(CONFIG, {})
+    image_sharing.apply(profile, game, config.get('image_sharing'))
+    prefs = game_preferences.resolve(config, account_id) if preferences is None else game_preferences.normalize(preferences)
     game_preferences.apply(cwd / 'Documents/clientconfig', base, prefs)
     return profile, cwd, env
 
@@ -214,11 +244,15 @@ def launch(game, executable, account_id, preferences=None):
     base = DATA / 'profiles'
     folder = account_folder(base, account_id)
     state = read_json(folder / 'running.json', {})
-    if state.get('pid') and process_stamp(state['pid']) == state.get('stamp'):
+    if state.get('pid') and saved_game_stamp(state['pid']) == state.get('stamp'):
         raise ValueError('此账号仍在运行，请先正常退出游戏')
     profile, cwd, env = prepare(base, game, account_id, preferences)
     child = subprocess.Popen([str(cwd / executable.relative_to(game))], cwd=cwd, env=env)
-    stamp = process_stamp(child.pid)
+    # Borrow the original Windows process handle. Popen retains ownership.
+    try:
+        stamp = process_stamp(child.pid, child_handle=getattr(child, '_handle', None))
+    except OSError as error:
+        raise OSError(f'游戏已创建，登记新进程失败（PID {child.pid}），请勿重复启动：{error}') from error
     if stamp is None:
         raise RuntimeError('游戏启动后立即退出，请检查客户端能否正常运行')
     write_json(folder / 'running.json', {'pid': child.pid, 'stamp': stamp})
@@ -272,7 +306,7 @@ def main():
     body.columnconfigure(0, weight=1)
     body.rowconfigure(4, weight=1)
     ttk.Label(body, text='阴阳师角色启动器', font=('Microsoft YaHei UI', 16, 'bold')).grid(row=0, column=0, sticky='w')
-    ttk.Label(body, text='账号分组  /  平安志同步  /  多窗口排列' , style='Muted.TLabel').grid(row=1, column=0, sticky='w', pady=(4, 12))
+    ttk.Label(body, text='账号分组  /  多窗口排列' , style='Muted.TLabel').grid(row=1, column=0, sticky='w', pady=(4, 12))
     path_frame = ttk.Frame(body)
     path_frame.grid(row=2, column=0, sticky='ew', pady=(0, 8))
     game_var = tk.StringVar(value=config.get('game', 'D:/Game/yys'))
@@ -453,91 +487,7 @@ def main():
             return
         binding = None
         note('已暂停自动识别；未确认的角色仍保留在“待确认”列表。')
-    def sync_pinganzhi():
-        import pinganzhi_sync
-        if not current_version() or busy:
-            return
-        if binding:
-            messagebox.showinfo('提示', '请先完成当前角色确认，或暂停识别后再同步。')
-            return
-        dialog = tk.Toplevel(window)
-        dialog.title('从平安志同步账号')
-        dialog.geometry('850x510')
-        dialog.transient(window)
-        dialog.grab_set()
-        root_var = tk.StringVar(value=config.get('pinganzhi_root', str(pinganzhi_sync.default_root())))
-        paths = ttk.Frame(dialog, padding=12)
-        paths.pack(fill='x')
-        ttk.Label(paths, text='平安志账号目录：').pack(side='left')
-        ttk.Entry(paths, textvariable=root_var).pack(side='left', fill='x', expand=True)
-        sources = []
-        choices = ttk.Treeview(dialog, columns=('nickname', 'server', 'status'), show='headings', selectmode='extended')
-        for key, label, width in [('nickname', '昵称', 250), ('server', '区服', 230), ('status', '状态', 250)]:
-            choices.heading(key, text=label)
-            choices.column(key, width=width)
-        choices.pack(fill='both', expand=True, padx=12)
-        def refresh_sources():
-            nonlocal sources
-            try:
-                sources = pinganzhi_sync.scan_accounts(Path(root_var.get().strip()))
-                for item in choices.get_children():
-                    choices.delete(item)
-                for i, source in enumerate(sources):
-                    existed = any(a.get('pinganzhi_source_id') == source['meta']['id'] for a in rows())
-                    choices.insert('', 'end', iid=str(i), values=(source['nickname'], source['server'], '已同步，可更新' if existed else '可同步'))
-                if not sources:
-                    messagebox.showinfo('未发现账号', '未发现已保存且有登录缓存的平安志账号。', parent=dialog)
-            except (OSError, ValueError) as error:
-                messagebox.showerror('读取失败', str(error), parent=dialog)
-        def choose_root():
-            selected = filedialog.askdirectory(title='选择平安志 desktop-accounts 目录', parent=dialog)
-            if selected:
-                root_var.set(selected)
-                refresh_sources()
-        ttk.Button(paths, text='选择目录', command=choose_root).pack(side='left', padx=8)
-        ttk.Button(paths, text='刷新', command=refresh_sources).pack(side='left')
-        ttk.Label(dialog, text='仅复制选中的平安志账号目录中的登录缓存和配置，不扫描原游戏账号。\n请先退出对应游戏窗口；同名角色更新为新副本，旧目录保留。按 Ctrl 可多选。', padding=12).pack(anchor='w')
-        def accept_sync():
-            selected = choices.selection()
-            if not selected:
-                return
-            succeeded = 0
-            for item in selected:
-                source = sources[int(item)]
-                try:
-                    if not current_version():
-                        return
-                    game, executable = find_game(game_var.get().strip())
-                    duplicate = next((a for a in rows() if a.get('pinganzhi_source_id') == source['meta']['id']
-                                      or (a.get('nickname') == source['nickname'] and a.get('server') == source['server'])), None)
-                    if duplicate:
-                        state = read_json(account_folder(DATA / 'profiles', duplicate['id']) / 'running.json', {})
-                        if state.get('pid') and process_stamp(state['pid']) == state.get('stamp'):
-                            raise ValueError('本工具中的对应账号正在运行，请先退出其游戏窗口再更新')
-                    role, count = pinganzhi_sync.sync_account(prepare, DATA / 'profiles', game, source, servers)
-                    old_id = duplicate['id'] if duplicate else None
-                    if duplicate:
-                        role['group'] = duplicate.get('group') or '未分组'
-                    plans = {name: {**plan, 'roles': [role['id'] if key == old_id else key for key in plan.get('roles', [])], 'windows': {role['id'] if key == old_id else key: value for key, value in plan.get('windows', {}).items()}} for name, plan in config.get('layout_plans', {}).items()}
-                    profiles = {role['id'] if key == old_id else key: value for key, value in config.get('window_profiles', {}).items()}
-                    save({**config, 'layout_plans': plans, 'window_profiles': profiles, 'accounts': [a for a in config['accounts'] if a['id'] != old_id] + [role],
-                          'pending': [a for a in config['pending'] if a['id'] != old_id], 'pinganzhi_root': root_var.get().strip()})
-                    if old_id and tree.exists(old_id):
-                        tree.delete(old_id)
-                    refresh_row(role['id'], '已从平安志同步')
-                    tree.selection_set(role['id'])
-                    note(f'已同步 {role["nickname"]} · {role["server"]}，来源为该平安志账号，复制 {count} 个缓存文件。')
-                    succeeded += 1
-                except (OSError, ValueError) as error:
-                    messagebox.showerror('同步未完成', f'{source["nickname"]}：{error}', parent=dialog)
-            if succeeded:
-                messagebox.showinfo('同步完成', f'已同步 {succeeded} 个所选平安志账号，可在列表中选择启动。', parent=dialog)
-                dialog.destroy()
-        ttk.Button(dialog, text='同步所选账号', command=accept_sync).pack(pady=12)
-        refresh_sources()
-
     ttk.Button(toolbar, text='添加角色并登录', command=add_role).pack(side='left')
-    ttk.Button(toolbar, text='从平安志同步', command=sync_pinganzhi).pack(side='left', padx=8)
     ttk.Button(toolbar, text='已登录，读取并确认', command=manual_read).pack(side='left', padx=8)
     ttk.Button(toolbar, text='暂停识别', command=pause).pack(side='left')
     ttk.Button(toolbar, text='启动所选角色', command=start_selected, style='Accent.TButton').pack(side='right')

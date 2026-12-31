@@ -94,7 +94,7 @@ body[data-view=focus] .task[data-type-mark]::before{display:block;right:12px;bot
 <label>奖励 <select id="filter-reward"><option value="all">全部奖励</option><option value="jade">勾玉</option><option value="stamina">体力</option><option value="food">食材</option><option value="other">其他奖励</option></select></label>
 <label>状态 <select id="filter-state"><option value="all">全部状态</option><option value="unfinished">未完成</option><option value="finished">已完成</option><option value="unclaimed">已完成未领取</option><option value="claimed">已领取</option><option value="unknown">状态未知</option></select></label>
 <button id="reset-filters">重置筛选</button>
-</div><div class="filter-count" id="filter-count"></div><div class="display-controls"><div class="view-switch workspace-view-switch" role="group" aria-label="悬赏视图"><button data-bounty-view="focus" aria-pressed="true">◇ 重点汇总</button><button data-bounty-view="cards" aria-pressed="false">▦ 卡片总览</button><button data-bounty-view="list" aria-pressed="false">☷ 紧凑列表</button></div><label>任务顺序 <select id="sort"><option value="reward">协/享奖励优先</option><option value="original">记录原顺序</option></select></label><div class="legend"><span style="--color:#ad6264">勾玉</span><span style="--color:#ac873c">体力</span><span style="--color:#718855">食材</span></div></div>
+</div><div class="filter-count" id="filter-count"></div><div class="display-controls"><div class="view-switch workspace-view-switch" role="group" aria-label="悬赏视图"><button data-bounty-view="focus" aria-pressed="true">重点汇总</button><button data-bounty-view="cards" aria-pressed="false">卡片总览</button><button data-bounty-view="list" aria-pressed="false">紧凑列表</button></div><label>任务顺序 <select id="sort"><option value="reward">协/享奖励优先</option><option value="original">记录原顺序</option></select></label><div class="legend"><span style="--color:#ad6264">勾玉</span><span style="--color:#ac873c">体力</span><span style="--color:#718855">食材</span></div></div>
 <div class="view-note" id="view-note"></div><details class="page-help"><summary>读取说明</summary><p>普通、协作、分享与食材任务分别记录。重复读取更新同一条任务，历史记录保存在本机。北京时间 05:00 开始早轮，18:00 开始晚轮。按采集时刻归轮，凌晨 05:00 前归前一天晚轮。</p></details>
 <div id="status" class="workspace-status" role="status">正在连接读取工具…</div><div id="errors" role="alert"></div><div id="records"></div></main>
 <script>
@@ -204,7 +204,7 @@ function render(history){
  }
  buckets.set('other',{title:'其他悬赏',cards:[]});
  const root=byId('records');root.replaceChildren();byId('filter-count').textContent='';
- if(!history.roles.length){root.append(element('div','当天暂无记录，打开测试角色的悬赏面板后点击读取。','empty'));return}
+ if(!history.roles.length){root.append(element('div','当天暂无记录。打开角色的悬赏面板后，点击读取所选。','empty'));return}
  for(const role of history.roles){
   const tasks=role.tasks.filter(task=>matchesFilters(role,task)&&(bountyView!=='focus'||!receivedBounty(task)));
   if(!tasks.length)continue;
@@ -279,6 +279,31 @@ byId('sort').addEventListener('change',()=>{try{localStorage.setItem('bounty-tas
 filterIds.forEach(id=>byId(id).addEventListener('change',()=>{if(currentHistory)render(currentHistory)}));
 byId('reset-filters').addEventListener('click',()=>{filterIds.forEach(id=>byId(id).value=id==='filter-round'?currentBountyRound():'all');if(currentHistory)render(currentHistory)});
 document.querySelectorAll('[data-bounty-view]').forEach(button=>button.onclick=()=>{bountyView=button.dataset.bountyView;try{localStorage.setItem('bounty-page-view',bountyView)}catch{}if(currentHistory)render(currentHistory)});
-async function init(){await refresh();await history()}
+let transferring=true
+function captureDetachedState(){
+ if(transferring||busy||document.querySelector('dialog[open]')||launchingRoles.size)throw Error('请先完成当前操作或关闭弹窗')
+ const fields={}
+ for(const el of document.querySelectorAll('.workspace-filters [id],#window,#sort,#focus-main')){
+  if(el.matches('select,input'))fields[el.id]=el.type==='checkbox'?el.checked:el.value
+ }
+ return {fields,scroll:document.querySelector('#records,#content')?.scrollTop||0,bountyView,otherOpen}
+}
+async function init(){
+ const incoming=typeof incomingTabState==='undefined'?null:incomingTabState
+ if(incoming){bountyView=incoming.bountyView;otherOpen=incoming.otherOpen;if(incoming.fields.day)byId('day').value=incoming.fields.day}
+ try{
+  await refresh();await history()
+  if(!incoming)return
+  for(const [id,value] of Object.entries(incoming.fields)){
+   const el=document.getElementById(id)
+   if(!el)continue
+   if(el.type==='checkbox')el.checked=value
+   else if(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===value))el.value=value
+  }
+  if(currentHistory)render(currentHistory)
+  const list=document.querySelector('#records,#content')
+  if(list)list.scrollTop=incoming.scroll
+ }finally{transferring=false}
+}
 if(window.pywebview?.api)init();else window.addEventListener('pywebviewready',init,{once:true});
 </script></html>

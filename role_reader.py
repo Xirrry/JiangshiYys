@@ -7,7 +7,7 @@ from pathlib import Path
 GAME_NAMES = {'onmyoji.exe', 'onmyoji_future.exe', 'client.exe', 'aclient.exe'}
 
 
-def game_pids():
+def _process_snapshot(lookup_pid=None):
     class PROCESSENTRY32W(ctypes.Structure):
         _fields_ = [('dwSize', wintypes.DWORD), ('cntUsage', wintypes.DWORD),
                     ('th32ProcessID', wintypes.DWORD), ('th32DefaultHeapID', ctypes.c_size_t),
@@ -31,14 +31,29 @@ def game_pids():
         entry.dwSize = ctypes.sizeof(entry)
         found = kernel.Process32FirstW(handle, ctypes.byref(entry))
         while found:
-            if entry.szExeFile.lower() in GAME_NAMES:
+            if lookup_pid is not None and entry.th32ProcessID == lookup_pid:
+                return entry.szExeFile.lower()
+            if lookup_pid is None and entry.szExeFile.lower() in GAME_NAMES:
                 result.add(int(entry.th32ProcessID))
             found = kernel.Process32NextW(handle, ctypes.byref(entry))
         if ctypes.get_last_error() != 18:  # ERROR_NO_MORE_FILES
             raise ctypes.WinError(ctypes.get_last_error())
-        return result
+        return result if lookup_pid is None else None
     finally:
         kernel.CloseHandle(handle)
+
+
+def game_pids():
+    return _process_snapshot()
+
+
+def confirmed_other_process(pid):
+    """Only a positive match can disambiguate a recycled game PID."""
+    try:
+        name = _process_snapshot(pid)
+    except OSError:
+        return False
+    return bool(name and name.endswith('.exe') and name not in GAME_NAMES)
 
 
 def parse_identity(payload, servers):
@@ -155,6 +170,10 @@ def confirm_role(config, account_id, identity):
     if role.get('target_short_id') and (role['target_short_id'] != identity['short_id'] or role.get('target_server_id') != identity['server_id']):
         raise ValueError('登录角色与所选导入角色不一致，请切换到目标角色后重新读取')
     role = {**role, **identity, 'name': identity['nickname'], 'confirmed': True}
+    # Confirming the freshly read identity replaces earlier manual display text.
+    # Keep manual edits for other workflows, but do not let them hide this result.
+    role.pop('display_name', None)
+    role.pop('display_server', None)
     updated = dict(config)
     updated['accounts'] = [a for a in config['accounts'] if a['id'] != account_id] + [role]
     updated['pending'] = [a for a in config.get('pending', []) if a['id'] != account_id]

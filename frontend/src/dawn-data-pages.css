@@ -1,0 +1,148 @@
+/* These two srcdoc pages sit inside the launcher's already padded main area. */
+:root[data-skin=dawn] {
+  background: transparent;
+  --muted: #646277;
+  --surface: #ffffff91;
+  --divider: #3733421c;
+  --selection: #5333430e;
+}
+:root:is([data-skin=dawn],[data-skin=ink],[data-skin=bamboo],[data-skin=mist]) .workspace-document {
+  --workspace-bg: transparent;
+  --workspace-ink: #242431;
+  --workspace-line: #38354725;
+  --workspace-accent: #86533f;
+  font-family: "Segoe UI","Microsoft YaHei UI",sans-serif;
+  padding: 0!important;
+  accent-color: var(--workspace-accent);
+  scrollbar-color: #aaa6b77a transparent;
+
+  & .workspace-header { margin-bottom: 12px!important }
+  & .workspace-header h1 { font-size: 20px!important; font-weight: 500!important; margin: 0!important }
+  & .workspace-header :is(p,.sub) { color: var(--muted)!important }
+  & :is(button,select,input:not([type=checkbox])) {
+    color: var(--workspace-ink);
+    background: #ffffffb5;
+    border-color: var(--workspace-line);
+    border-radius: 5px;
+  }
+  & button:not(:disabled):hover { filter: brightness(.965) }
+  & :is(button,input,select):focus-visible { outline-color: var(--workspace-accent) }
+  & :is(.workspace-filters,.workspace-view-switch) {
+    background: var(--surface)!important;
+    border: 1px solid var(--divider)!important;
+  }
+  &:not(.shop-closed) .workspace-filters {
+    margin-bottom: 12px!important;
+    padding: 12px!important;
+    gap: 8px!important;
+  }
+  &.shop-closed .workspace-filters { background: transparent!important; border: 0!important }
+  & :is(.view-bar,.display-controls) { justify-content: flex-start; gap: 12px; margin: 0 0 8px }
+  & :is(.legend,.view-bar .view-note) { margin-left: auto }
+  & .workspace-view-switch { padding: 2px!important; gap: 2px }
+  & .workspace-view-switch button { color: var(--muted)!important; padding: 7px 12px!important }
+  & .workspace-view-switch button[aria-pressed=true] {
+    color: var(--workspace-ink)!important;
+    border-color: var(--divider)!important;
+    background: #fffd!important;
+    box-shadow: 0 1px 3px #37334214!important;
+  }
+  & .workspace-filters label, & :is(.legend,.view-note,.filter-count,.page-help,.page-help p,.hint,.focus-main-control,#status) { color: var(--muted) }
+  & .filter-count { margin: 0 0 10px }
+  & .filter-count:empty { display: none }
+  & main > :is(.view-note,.page-help) { margin: 0 0 6px }
+  & #status { margin: 4px 0!important }
+  & :is(#records,#content) { margin-top: 8px; padding-right: 0; scrollbar-width: thin }
+  & .empty { background: var(--surface); color: var(--muted); border: 1px solid var(--divider); border-radius: 9px; padding: 40px 12px }
+
+  /* Leave reward-specific backgrounds, coop/share stamps and state colours intact. */
+  & .task:not(.reward-jade,.reward-stamina,.reward-food) { background: var(--surface); border-color: var(--divider) }
+  & .focus-section > .role-head { border-bottom-color: var(--divider) }
+  & .focus-section > .role-head h2, & .reward-lane .focus-section > .role-head h2 { color: var(--workspace-ink) }
+  & .reward-lane .focus-section > .role-head small, & :is(.task-context,.round-tag) { color: var(--muted) }
+
+  & :is(.shop,.lowest-scope,.hint,.good) { border-color: var(--divider) }
+  & .shop { background: var(--surface) }
+  & .shop-head { background: var(--selection); color: var(--workspace-ink) }
+  & .goods { background: var(--divider) }
+  & .good:not(.important,.locked,.sold) { background: #fcfafc }
+  & .good.sold { background: #efedf2 }
+  & .lowest-heading { padding-top: 6px }
+  & .lowest-heading h2 { font-size: 19px!important }
+  & :is(.shop-closed-state h2,.focus-money-heading,.focus-best-owner) { color: var(--workspace-ink) }
+  & :is(.shop-closed-state p,.lowest-eyebrow,.lowest-scope,.lowest-heading h2 span,.focus-recommendations>p,.focus-money-heading small,.lowest-footnote,.role span,.shop-head small,.qty,.bottom) { color: var(--muted) }
+  & .focus-best { background: var(--surface); border: 1px solid var(--divider); border-radius: 8px; padding: 14px; min-height: 0 }
+  & .focus-best-top { margin-bottom: 10px }
+  & .focus-best:not(.has-match) :is(.lowest-badge,.focus-best-empty) { color: var(--muted) }
+  & .lowest-dash { display: none }
+  & .focus-best.has-match { background: linear-gradient(135deg,#ffffffe0,#f1fbf6b0); border-color: #357c6038 }
+  & .focus-best.has-match:before { background: #499174 }
+
+  & dialog.main-settings, & .main-settings :is(.main-dialog-head,.main-dialog-footer) {
+    background: #fcfafc; color: var(--workspace-ink); border-color: var(--divider)
+  }
+  & .main-settings :is(.main-dialog-head h2,.picker-section-heading) { color: var(--workspace-ink) }
+  & .main-settings :is(.main-dialog-head p,.main-reader-time,.main-readers-empty,.main-section-title span,.main-dialog-feedback,small) { color: var(--muted) }
+  & .main-settings :is(.main-reader,.picker-section-heading) { background: var(--selection); border-color: var(--divider) }
+  & .main-settings :is(#main-options,#kind-options) label:hover { background: #f1edf4 }
+  & .main-settings :is(#main-options,#kind-options) label:has(:checked) { background: #f4e9e5; border-color: #86533f40 }
+  & .main-settings button.primary { background: var(--workspace-accent); color: white; border-color: var(--workspace-accent) }
+}
+
+@media(max-width:1170px) {
+  :root:is([data-skin=dawn],[data-skin=ink],[data-skin=bamboo],[data-skin=mist]) .workspace-document:not(.shop-closed) .workspace-filters {
+    gap: 6px!important;
+    padding: 10px!important;
+    & :is(button,select,input:not([type=checkbox])) { padding-inline: 6px!important }
+    & label { gap: 4px }
+    & #filter-role { max-width: 136px }
+    & #search { width: 145px }
+  }
+}
+
+/* Workspace theme alignment */
+:root:is([data-skin=ink],[data-skin=bamboo],[data-skin=mist]) .workspace-document {
+ --surface:var(--skin-surface);--muted:var(--skin-muted);--divider:var(--skin-border);--selection:var(--skin-selection);
+ --workspace-bg:var(--skin-base);--workspace-ink:var(--skin-text);--workspace-line:var(--divider);--workspace-accent:var(--skin-accent);
+ accent-color:var(--skin-accent);scrollbar-color:var(--skin-accent) transparent;
+ & :is(input:not([type=checkbox],[type=radio]),button,select,dialog){color:var(--skin-text);background:var(--surface);border-color:var(--divider)}
+ & :is(button,select,input):not(:disabled):hover{border-color:var(--skin-accent)}
+ & :is(button.primary,.quick-launch){background:var(--skin-accent)!important;color:var(--skin-on-accent)!important;border-color:var(--skin-accent)!important}
+ & :is(.workspace-filters,.workspace-view-switch){background:var(--skin-raised)!important}
+ & .workspace-view-switch button[aria-pressed=true]{background:var(--selection)!important;color:var(--skin-text)!important;border-color:var(--divider)!important}
+ & :is(.empty,.task,.reward-lane,.shop,.good,.focus-best,.main-settings,.main-dialog-head,.main-dialog-footer,.main-reader,.picker-section-heading,.lowest-scope,.shop-head,.progress,.tag,.round-tag,.role-head,.task-context,.hint,.bottom,.rewards,.lane-title){
+  border-color:var(--divider);box-shadow:none
+ }
+ & :is(.empty,.shop,.good,.focus-best,dialog.main-settings,.main-settings .main-dialog-head,.main-settings .main-dialog-footer,.task,.task[data-type-mark]){
+  background:var(--surface);color:var(--skin-text)
+ }
+ & :is(.main-reader,.picker-section-heading,.shop-head,.progress,.tag,.lowest-scope,.round-tag){background:var(--skin-raised);color:var(--skin-text)}
+ & :is(.main-settings,.main-dialog-head,.shop-closed-state,.lowest-heading,.focus-recommendations,.shop,.task,.reward-lane,.focus-section,.legend,.page-help,.hint,.view-bar,.workspace-filters) :is(h2,h3,strong,b,label,summary,.target-name,.name,.count,.focus-best-owner,.focus-money-heading,.role,.price,.picker-section-heading){color:var(--skin-text)}
+ & :is(.main-dialog-head p,.main-reader-time,.main-readers-empty,.main-section-title span,.main-dialog-feedback,small,.qty,.bottom,.role span,.focus-best-empty,.lowest-footnote,.lowest-eyebrow,.lowest-heading h2 span,.legend,.view-note,.filter-count,.page-help,.page-help p,.hint,.task-context,.shop-closed-state p,#status){color:var(--muted)}
+ & .main-settings :is(#main-options,#kind-options) label:is(:hover,:has(:checked)){background:var(--selection);border-color:var(--skin-accent)}
+ & .focus-best.has-match{background:color-mix(in srgb,var(--skin-success) 9%,var(--surface));border-color:var(--skin-accent)}
+ & :is(.task.reward-jade,.task.reward-stamina,.task.reward-food){border-left:3px solid var(--reward-color);background:color-mix(in srgb,var(--reward-color) 9%,var(--surface))}
+ & .reward-jade{--reward-color:#c4787b}
+ & .reward-stamina{--reward-color:#c59e49}
+ & .reward-food{--reward-color:#8ea96e}
+}
+:root:is([data-skin=ink],[data-skin=bamboo],[data-skin=mist]) .workspace-document{
+ padding:18px!important;
+ & .main-settings :is(#main-search,#kind-search){color:var(--skin-text);background:var(--skin-base);border-color:var(--divider)}
+ & .main-settings .icon-close:hover{background:var(--selection)}
+ & .main-settings input[type=checkbox]{accent-color:var(--skin-accent)}
+ & .focus-best .focus-best-price{color:var(--skin-text)}
+ & .focus-best :is(.focus-best-price small,.focus-best-note>span:last-child){color:var(--muted)}
+ & .focus-best .focus-best-note{border-top-color:var(--divider);color:var(--skin-text)}
+ & .focus-best.has-match .lowest-badge{color:var(--skin-text);background:var(--selection)}
+ & .good.sold,& .good.locked{background:var(--skin-raised)}
+ & .good.important{box-shadow:inset 0 3px #ba8c48}
+ & :is(.view-bar,.display-controls) :is(select,button:not(.workspace-view-switch button)){height:36px;box-sizing:border-box}
+}
+:root[data-skin=ink] .workspace-document{
+ --muted:#acb6b2;
+ & .focus-best.has-match :is(.focus-best-price,.lowest-badge,.lowest-check,.focus-best-ties){color:#a2d9bf}
+ & .focus-money-heading i{background:var(--skin-raised);color:var(--skin-text)}
+ & :is(input,textarea)::placeholder{color:var(--muted)}
+ & .task[data-type-mark]::before{color:var(--reward-color);opacity:.12}
+}

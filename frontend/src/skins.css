@@ -1,8 +1,4 @@
-
-:root[data-skin="bamboo"]{--skin-surface:#fafbf8;--skin-base:#f0f1ec;--skin-raised:#e6e9e1;--skin-selection:#dfe6dc;--skin-border:#d5d9cf;--skin-accent:#627460;--skin-text:#383d36;--skin-muted:#777e71;--skin-on-accent:#f4f5f0;--skin-stage:#303831;--skin-shadow:#242921;--skin-danger:#a65e54;--skin-success:#58735a;color-scheme:light}
-:root[data-skin="mist"]{--skin-surface:#fafafa;--skin-base:#f0f1f2;--skin-raised:#e7e9eb;--skin-selection:#e0e5e9;--skin-border:#d4d8dc;--skin-accent:#687b8a;--skin-text:#363d43;--skin-muted:#747f88;--skin-on-accent:#f3f5f6;--skin-stage:#303840;--skin-shadow:#24292e;--skin-danger:#a56060;--skin-success:#5f7a70;color-scheme:light}
-:root[data-skin="ink"]{--skin-surface:#292c2e;--skin-base:#222527;--skin-raised:#303436;--skin-selection:#3c4445;--skin-border:#414648;--skin-accent:#586d68;--skin-text:#c9cecc;--skin-muted:#959e9a;--skin-on-accent:#dfe5e1;--skin-stage:#1a1d1e;--skin-shadow:#000000;--skin-danger:#c3857d;--skin-success:#9baa91;color-scheme:dark}
-:root[data-skin="paper"]{color-scheme:light}
+@import './skin-palette.css';
 .skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:800px}
 .skin-choice{padding:0!important;overflow:hidden;text-align:left;border-radius:12px!important;position:relative}
 .skin-choice[aria-pressed="true"]{outline:2px solid var(--skin-accent,#785b40);outline-offset:3px}

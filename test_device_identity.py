@@ -9,7 +9,7 @@ for invalid in ({'enabled':True},{**p,'volume_serial':True},{**p,'mac':'01:11:22
     try:device.normalize(invalid);raise AssertionError('invalid profile accepted')
     except ValueError:pass
 root=Path(__file__).resolve().parent/'test-results'/('device-api-'+str(time.time_ns()));(root/'data').mkdir(parents=True)
-api=desktop_api.DesktopApi(root);api._save({'accounts':[{'id':'a','confirmed':True},{'id':'b','confirmed':True}],'pending':[]})
+api=desktop_api.DesktopApi(root);api._save({'green_mode':False,'accounts':[{'id':'a','confirmed':True},{'id':'b','confirmed':True}],'pending':[]})
 r=api.command('device_profile',{'id':'a'});assert r['ok'] and not r['data']['enabled']
 assert not api._config()['accounts'][0].get('device_identity')
 p['enabled']=True
@@ -29,7 +29,7 @@ with patch.object(Path,'is_file',return_value=False):
     assert not api.command('launch_preflight',{'ids':['a']})['ok']
 # Failure closes exactly this tracked role and is never reported as ready.
 api._launch_status['a']={'phase':'starting','error':'','request_id':'test'}
-with patch.object(desktop_api.window_layout,'act'),patch.object(api,'_activate_device',side_effect=ValueError('fixture')),patch.object(api,'_close') as close:
+with patch.object(api,'_state',return_value={'pid':123,'stamp':456}),patch.object(desktop_api.launch_wait,'process_sample',return_value={'alive':True}),patch.object(desktop_api.window_layout,'guarded_window',return_value=101),patch.object(desktop_api.window_layout,'act'),patch.object(api,'_activate_device',side_effect=ValueError('fixture')),patch.object(api,'_close') as close:
     api._title_later('a',{'request_id':'test'})
     close.assert_called_once_with({'ids':['a'],'force':True})
 assert api._launch_status['a']['phase']=='failed'

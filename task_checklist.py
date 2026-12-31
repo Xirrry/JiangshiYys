@@ -366,6 +366,7 @@ class ChecklistStore:
    window=document.get('_read_window') or (previous[0] if previous else '')
    if window:db.execute("UPDATE checklist_reads SET window_id='' WHERE window_id=? AND role!=?",(window,key))
    db.execute('INSERT OR REPLACE INTO checklist_reads VALUES(?,?,?,?,?)',(key,read_at,json.dumps(accepted),window,''))
+  return accepted
 
  def record_read_failure(self,window='',role=None,error='读取失败'):
   with self.connect() as db:

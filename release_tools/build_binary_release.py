@@ -11,6 +11,7 @@ import time
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 VERSION=json.loads((ROOT/'brand.json').read_text(encoding='utf-8'))['version']
 SKIP={'__pycache__','site-packages','test','tests','idlelib','ensurepip','venv','.git','node_modules'}
 
@@ -23,8 +24,10 @@ def files(base):
         parent=Path(folder)
         dirs[:]=[d for d in dirs if d not in SKIP and not (parent/d).is_symlink() and not (parent/d).is_junction()]
         for name in names:
+            if (parent/name).is_symlink() or name.lower() in {'.env', '.ds_store', 'thumbs.db', 'desktop.ini'}:
+                continue
             path=parent/name
-            if path.suffix.lower() not in {'.pyc','.pyo','.log'}:yield path,path.relative_to(base)
+            if path.suffix.lower() not in {'.pyc','.pyo','.log','.tmp','.bak','.old','.dmp'}:yield path,path.relative_to(base)
 
 def bytecode(source,name):
     return importlib._bootstrap_external._code_to_timestamp_pyc(compile(source,name,'exec',dont_inherit=True),mtime=0,source_size=0)
@@ -39,13 +42,15 @@ def main():
     for name in ['brand.json','servers.json','server-merges.json','官方合区关系说明.md','用户使用手册.md','用户使用手册.html','运行环境说明.md','发布说明.md','第三方组件说明.md']:
         copy(ROOT/name,package/name)
     copy(Path(compiled['binary']),package/'yys_core.pyd')
+    copy(ROOT/'plugin_packages/catalog.json',package/'plugin_packages/catalog.json')
+    copy(ROOT/'插件说明.md',package/'插件说明.md')
     copy(ROOT/'hardware/mail-reader/mail_agent.dll',package/'hardware/mail-reader/mail_agent.dll')
     copy(ROOT/'hardware/bounty-reader/bounty_agent.dll',package/'hardware/bounty-reader/bounty_agent.dll')
     copy(ROOT/'hardware/checklist-reader/checklist_agent.dll',package/'hardware/checklist-reader/checklist_agent.dll')
     copy(ROOT/'hardware/shop-reader/shop_agent.dll',package/'hardware/shop-reader/shop_agent.dll')
     copy(ROOT/'hardware/IdentityView.dll',package/'hardware/IdentityView.dll')
     copy(ROOT/'hardware/MinHook-LICENSE.txt',package/'hardware/MinHook-LICENSE.txt')
-    for name in ['app-icon.png','app-icon.ico']:copy(ROOT/'assets'/name,package/'assets'/name)
+    for name in ['app-icon.png','app-icon.ico','tool-blue.ico','tool-bounty.ico','tool-checklist.ico','tool-disk.ico','tool-monitor.ico','tool-shop.ico','tool-switcher.ico']:copy(ROOT/'assets'/name,package/'assets'/name)
     entry=ROOT/'frontend/dist/index.html';copy(entry,package/'frontend/dist/index.html')
     graph=json.loads((entry.parent/'.vite/manifest.json').read_text(encoding='utf-8'));assets=set()
     for row in graph.values():assets.add(row['file']);assets.update(row.get('css',[]));assets.update(row.get('assets',[]))
@@ -78,6 +83,9 @@ def main():
         for path,relative in files(python/directory):
             if path.suffix.lower() not in {'.py','.pyw','.c','.h','.ps1','.bat'}:copy(path,runtime/directory/relative)
     (runtime/'python312._pth').write_text('.\nDLLs\npython312.zip\n..\n../vendor\n',encoding='ascii')
+    from desktop_runtime import CLR_CONFIG
+    for name in ('python.exe.config','pythonw.exe.config'):
+        (runtime/name).write_text(CLR_CONFIG,encoding='utf-8')
     engine=package/'proxy-engine-experiment'
     for name in ['YysProxyCore.dll','WinDivert.dll','WinDivert64.sys']:copy(ROOT/'proxy-engine-experiment/bin'/name,engine/'bin'/name)
     copy(ROOT/'proxy-engine-experiment/ProxyBridge-LICENSE.txt',engine/'ProxyBridge-LICENSE.txt')

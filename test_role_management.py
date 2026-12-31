@@ -57,6 +57,7 @@ a = next(a for a in restored['accounts'] if a['id'] == 'a')
 assert a['note'] == '主号' and a['group'] == '日常'
 assert restored['window_profiles']['a']['x'] == -800
 assert restored['layout_plans']['方案']['roles'] == ['b']
+prior = (root/'data/accounts.json').read_bytes()
 call('restore_role', {'id': 'p'})
 assert cfg()['pending'][0]['id'] == 'p'
 assert cfg()['removed_roles'] == []
@@ -71,5 +72,5 @@ assert new['note'] == '主号' and new['group'] == '日常'
 assert local['window_profiles']['new']['width'] == 320
 assert local['layout_plans']['方案']['roles'] == ['new', 'b', 'p']
 assert local['layout_plans']['方案']['windows']['new'] == {'width': 320}
-assert len(list((root / 'data').glob('accounts.before-vue-*.json'))) == 1
+assert json.loads((root/'data/accounts.last-good.json').read_bytes()) == json.loads(prior)
 print('PASS: role metadata, deletion guards, scheme cleanup, cache retention, recovery and sync metadata preservation.')

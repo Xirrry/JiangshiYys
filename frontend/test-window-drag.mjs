@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {snapMove,constrain,liveMover} from './src/window-drag.js';
+const screens=[[0,0,1920,1080]],starts={a:[100,100,400,300]};
+assert.deepEqual(snapMove(starts,[390,100],[[900,100,300,600]],screens,16),[400,100]);
+assert.deepEqual(snapMove(starts,[390,100],[[900,100,300,600]],screens,16,true),[390,100]);
+assert.deepEqual(snapMove(starts,[-93,10],[],screens,16),[-100,10]);
+assert.deepEqual(snapMove(starts,[390,0],[[900,800,200,100]],screens,16),[390,0]);
+assert.deepEqual(snapMove({a:[-1500,-700,400,300]},[-13,0],[[-1120,-700,200,300]],[[-1920,-1080,1920,1080]],16),[-20,0]);
+assert.deepEqual(constrain({a:[100,100,400,300]},[1800,0],[[0,0,1920,1080],[2300,0,1920,1080]]),[1420,0]);
+const multi={a:[100,100,400,300],b:[600,100,400,300]};
+const d=snapMove(multi,[489,0],[[1500,100,300,300]],screens,16);assert.deepEqual(d,[500,0]);
+console.log('PASS: adjacent/aligned edges, screen edges, Alt bypass, orthogonal filtering, rigid multiselect, negative monitors and monitor gaps');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let jobs=[],active=0,maxActive=0,finish;
+const mover=liveMover(async job=>{active++;maxActive=Math.max(maxActive,active);jobs.push(job);if(job===1)await new Promise(r=>finish=r);active--;return job},()=>{},e=>{throw e},1);
+mover.push(1);await sleep(10);mover.push(2);mover.push(3);const flushed=mover.flush();finish();await flushed;assert.deepEqual(jobs,[1,3]);assert.equal(maxActive,1);
+let errors=0,calls=0;const bad=liveMover(async()=>{calls++;throw Error('exited')},()=>{},()=>errors++,1);bad.push(1);await bad.flush();bad.push(2);await bad.flush();assert.equal(errors,1);assert.equal(calls,1);bad.reset();bad.push(3);await bad.flush();assert.equal(calls,2);
+console.log('PASS: serial requests, last pending position wins, final flush, failure stops new requests until next drag');

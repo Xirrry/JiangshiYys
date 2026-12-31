@@ -6,7 +6,7 @@ defineEmits(['save']);
  <section class="play-mode-settings" aria-label="使用模式设置">
   <p class="hint">选择软件提供的功能，设置保存在本机。</p>
   <div class="play-mode-choices">
-   <button type="button" class="play-mode-choice" :class="{selected:green}" :aria-pressed="green" :disabled="busy" @click="$emit('save',true)"><span class="play-mode-choice-heading"><strong>绿玩模式</strong><span class="play-mode-badge">默认</span><span class="play-mode-check" aria-hidden="true">{{green?'✓':''}}</span></span><span>手填角色信息、平安志同步、启动方案与窗口管理。</span><small>关闭游戏数据读取、设备组件及代理启动入口。</small></button>
+   <button type="button" class="play-mode-choice" :class="{selected:green}" :aria-pressed="green" :disabled="busy" @click="$emit('save',true)"><span class="play-mode-choice-heading"><strong>绿玩模式</strong><span class="play-mode-badge">默认</span><span class="play-mode-check" aria-hidden="true">{{green?'✓':''}}</span></span><span>手填角色信息、启动方案与窗口管理。</span><small>关闭游戏数据读取、设备组件及代理启动入口。</small></button>
    <button type="button" class="play-mode-choice" :class="{selected:!green}" :aria-pressed="!green" :disabled="busy" @click="$emit('save',false)"><span class="play-mode-choice-heading"><strong>数据模式</strong><span class="play-mode-check" aria-hidden="true">{{!green?'✓':''}}</span></span><span>在启动功能之外，提供日常、资源、悬赏和商店数据读取。</span><small>使用对应读取功能时，会访问游戏进程。</small></button>
   </div>
   <p v-if="busy" class="hint" role="status">正在保存使用模式…</p>
