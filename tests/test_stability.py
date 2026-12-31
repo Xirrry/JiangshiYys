@@ -20,8 +20,10 @@ def manifest(script, key):
 
 source = manifest('build_release.py', 'APP_FILES')
 core = manifest('compile_core.py', 'FILES')
-assert not {name for name in core - source if '/' not in name}
-assert all((ROOT / name).is_file() and not name.startswith('test_') for name in source)
+assert not {name for name in core - source if not name.startswith('proxy-engine-experiment/')}
+modules = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'src').glob('*.py')}
+assert modules and modules <= source and modules <= core
+assert all((ROOT / name).is_file() and not Path(name).name.startswith('test_') for name in source)
 assert all((ROOT / name).is_file() for name in core)
 dist = ROOT / 'frontend/dist'
 graph = json.loads((dist / '.vite/manifest.json').read_text(encoding='utf-8'))
@@ -29,7 +31,7 @@ assets = {asset for row in graph.values()
           for asset in [row['file'], *row.get('css', []), *row.get('assets', [])]}
 assert all(asset.startswith('assets/') and '..' not in Path(asset).parts
            and (dist / asset).is_file() for asset in assets)
-assert (ROOT / 'frontend/src/user_manual.html').read_text(encoding='utf-8') in (ROOT / '用户使用手册.html').read_text(encoding='utf-8')
+assert (ROOT / 'frontend/src/user_manual.html').read_text(encoding='utf-8') in (ROOT / 'manual/用户使用手册.html').read_text(encoding='utf-8')
 
 release = runpy.run_path(str(ROOT / 'app.pyw'))['_release_resources']
 broken, healthy = Mock(), Mock()

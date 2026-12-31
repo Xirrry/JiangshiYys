@@ -40,10 +40,11 @@ def main():
     suffix='-local-test' if local_build else '-experimental' if channel=='experimental' else ''
     package=batch/('JiangshiYys-'+VERSION+suffix+'-win-x64');package.mkdir()
     for name in ['brand.json','servers.json','server-merges.json','官方合区关系说明.md','用户使用手册.md','用户使用手册.html','运行环境说明.md','发布说明.md','第三方组件说明.md']:
-        copy(ROOT/name,package/name)
+        source = ROOT / 'manual' if name.endswith(('.md', '.html')) else ROOT
+        copy(source/name,package/name)
     copy(Path(compiled['binary']),package/'yys_core.pyd')
     copy(ROOT/'plugin_packages/catalog.json',package/'plugin_packages/catalog.json')
-    copy(ROOT/'插件说明.md',package/'插件说明.md')
+    copy(ROOT/'manual/插件说明.md',package/'插件说明.md')
     copy(ROOT/'hardware/mail-reader/mail_agent.dll',package/'hardware/mail-reader/mail_agent.dll')
     copy(ROOT/'hardware/bounty-reader/bounty_agent.dll',package/'hardware/bounty-reader/bounty_agent.dll')
     copy(ROOT/'hardware/checklist-reader/checklist_agent.dll',package/'hardware/checklist-reader/checklist_agent.dll')

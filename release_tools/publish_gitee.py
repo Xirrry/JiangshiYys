@@ -40,7 +40,7 @@ def main():
     parser.add_argument('--publish',action='store_true')
     args=parser.parse_args()
     import sys
-    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1] / 'src'))
     from app_updates import version,select_release
     version(args.tag)
     name=args.package.name;size=args.package.stat().st_size

@@ -25,7 +25,8 @@ STATUS_FILE = None
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT))
+if not __package__:
+    sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(HERE))
 import proxy_support
 import game_preferences

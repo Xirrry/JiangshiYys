@@ -12,6 +12,8 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parent
+if not __package__ and str(ROOT / 'src') not in sys.path:
+    sys.path.insert(0, str(ROOT / 'src'))
 DATA = ROOT / 'data'
 CONFIG = DATA / 'accounts.json'
 SHARED = ('bin', 'bin_patch', 'res', 'zipres', 'thd', 'thdext1')

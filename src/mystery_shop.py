@@ -11,7 +11,7 @@ import bounty_transport
 import role_reader
 import window_layout
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DLL = ROOT / 'hardware/shop-reader/shop_agent.dll'
 SERVERS = {str(row['id']): row['name'] for row in json.loads((ROOT / 'servers.json').read_text('utf-8'))['servers']}
 

@@ -39,7 +39,7 @@ import mystery_shop
 import plugin_manager
 from close_guard import UniformUiScale
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class DesktopApi:
@@ -2566,7 +2566,7 @@ class DesktopApi:
             raise ValueError('该角色的代理正在启动或运行')
         ticket = uuid.uuid4().hex
         cfg = self._config()
-        child = subprocess.Popen([sys.executable,str(ROOT/'laoyu_controller.py'),
+        child = subprocess.Popen([sys.executable,str(ROOT/'src/laoyu_controller.py'),
                                   '--role',key,'--proxy',proxy_id,'--ticket',ticket,
                                   '--port',str(cfg.get('laoyu_port',22999)), '--game-prefs',json.dumps(preferences if preferences is not None else game_preferences.resolve(cfg,key))],
                                  cwd=str(ROOT),creationflags=subprocess.CREATE_NO_WINDOW)
@@ -2712,7 +2712,7 @@ class DesktopApi:
         if not role.get('confirmed'):
             raise ValueError('请先使用直连完成角色登录绑定，再启用代理')
         if self._config().get('proxy_backend')=='laoyu':
-            if not (ROOT/'laoyu_controller.py').is_file():
+            if not (ROOT/'src/laoyu_controller.py').is_file():
                 raise ValueError('老鱼启动组件不完整，未回退直连')
             return
         engine = ROOT / 'proxy-engine-experiment'

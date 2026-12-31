@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '22'
       - name: Check Python syntax
-        run: python -B -c "from pathlib import Path; [compile(p.read_bytes(), str(p), 'exec') for folder in (Path('.'), Path('tests')) for p in folder.glob('*.py')]; [compile(Path(f).read_bytes(), f, 'exec') for f in ('launcher.pyw', 'app.pyw')]"
+        run: python -B -c "from pathlib import Path; [compile(p.read_bytes(), str(p), 'exec') for folder in (Path('.'), Path('src'), Path('tests')) for p in folder.glob('*.py')]; [compile(Path(f).read_bytes(), f, 'exec') for f in ('launcher.pyw', 'app.pyw')]"
       - name: Check visible window geometry
         run: python -B tests/test_visible_window_frame.py
       - name: Test arrangement and startup with simulated windows
@@ -49,3 +49,5 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+      - name: Verify source manifests, manuals and built assets
+        run: python -B tests/test_stability.py

@@ -7,6 +7,8 @@ import os
 import json
 
 ROOT = Path(__file__).resolve().parent
+if not __package__ and str(ROOT / 'src') not in sys.path:
+    sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'vendor'))
 BRAND = json.loads((ROOT / 'brand.json').read_text(encoding='utf-8'))
 

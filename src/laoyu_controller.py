@@ -11,10 +11,12 @@ import sys
 import time
 import uuid
 import _winapi
+if not __package__ and str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proxy_support
 import game_preferences
 from laoyu_support import Client,LaoYuError
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'proxy-engine-experiment'))
 from trial_job import OwnedJob
 from game_tcp_trial import kernel,stamp,alive,ensure_owned_exit,write

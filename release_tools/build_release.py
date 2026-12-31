@@ -14,12 +14,12 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 VERSION=json.loads((ROOT/'brand.json').read_text(encoding='utf-8'))['version']
-APP_FILES=['app.pyw','launcher.pyw','desktop_api.py','desktop_runtime.py','plugin_manager.py','cache_import.py','close_guard.py','detached_windows.py',
-           'single_instance.py','device_identity.py','app_updates.py','launch_wait.py','window_policy.py','config_recovery.py','launcher_tray.py','usage_metrics.py','image_sharing.py','disk_cleanup.py',
-           'weekly_shops.py','blue_tickets.py','mail_reader.py','role_plans.py','assistant_runtime.py','task_checklist.py','shop_checklist.py',
-           'game_preferences.py','game_discovery.py','profile_cleanup.py','laoyu_controller.py','laoyu_support.py','launcher_workspace.py',
-           'pinganzhi_sync.py','proxy_dns.py','proxy_support.py','role_reader.py','server_merges.py','servers.json','server-merges.json','官方合区关系说明.md','window_layout.py','window_groups.py','mystery_shop.py','bounty_tasks.py','bounty_transport.py',
-           'brand.json','用户使用手册.md','用户使用手册.html','运行环境说明.md','发布说明.md','第三方组件说明.md']
+APP_FILES=['app.pyw','launcher.pyw','src/desktop_api.py','desktop_runtime.py','plugin_manager.py','src/cache_import.py','src/close_guard.py','src/detached_windows.py',
+           'src/single_instance.py','src/device_identity.py','src/app_updates.py','src/launch_wait.py','src/window_policy.py','src/config_recovery.py','src/launcher_tray.py','src/usage_metrics.py','src/image_sharing.py','src/disk_cleanup.py',
+           'src/weekly_shops.py','src/blue_tickets.py','src/mail_reader.py','src/role_plans.py','src/assistant_runtime.py','src/task_checklist.py','src/shop_checklist.py',
+           'src/game_preferences.py','src/game_discovery.py','src/profile_cleanup.py','src/laoyu_controller.py','src/laoyu_support.py','src/launcher_workspace.py',
+           'src/pinganzhi_sync.py','src/proxy_dns.py','src/proxy_support.py','src/role_reader.py','src/server_merges.py','servers.json','server-merges.json','manual/官方合区关系说明.md','src/window_layout.py','src/window_groups.py','src/mystery_shop.py','src/bounty_tasks.py','src/bounty_transport.py',
+           'brand.json','manual/用户使用手册.md','manual/用户使用手册.html','manual/运行环境说明.md','manual/发布说明.md','manual/第三方组件说明.md']
 SKIP_DIRS={'__pycache__','test','tests','site-packages','idlelib','ensurepip','venv','node_modules','.git'}
 
 def copy_file(src,dst):
@@ -44,10 +44,12 @@ def main():
     batch=ROOT/'releases'/('v'+VERSION+'-'+time.strftime('%Y%m%d-%H%M%S'))
     batch.mkdir(parents=True,exist_ok=False)
     package=batch/('JiangshiYys-'+VERSION+'-win-x64');package.mkdir()
-    for name in APP_FILES:copy_file(ROOT/name,package/name)
+    for name in APP_FILES:
+        destination = Path(name).name if name.startswith('manual/') else name
+        copy_file(ROOT/name, package/destination)
     # 主程序只带可选组件清单，助手ZIP独立分发，由用户选择安装。
     copy_file(ROOT/'plugin_packages/catalog.json',package/'plugin_packages/catalog.json')
-    copy_file(ROOT/'插件说明.md',package/'插件说明.md')
+    copy_file(ROOT/'manual/插件说明.md',package/'插件说明.md')
     for name in ('shop-reader/shop_agent.dll','mail-reader/mail_agent.dll','bounty-reader/bounty_agent.dll',
                  'checklist-reader/checklist_agent.dll','IdentityView.dll','MinHook-LICENSE.txt'):
         copy_file(ROOT/'hardware'/name,package/'hardware'/name)
@@ -69,7 +71,7 @@ def main():
         copy_file(python_root/name,runtime/name)
     for name in ['Lib','DLLs','tcl']:copy_tree(python_root/name,runtime/name)
     # Isolated search path: no developer Python, user site-packages, or PYTHONPATH.
-    (runtime/'python312._pth').write_text('.\nDLLs\nLib\n..\n../vendor\n',encoding='utf-8')
+    (runtime/'python312._pth').write_text('.\nDLLs\nLib\n../src\n..\n../vendor\n',encoding='utf-8')
     from desktop_runtime import CLR_CONFIG
     for name in ('python.exe.config','pythonw.exe.config'):
         (runtime/name).write_text(CLR_CONFIG,encoding='utf-8')

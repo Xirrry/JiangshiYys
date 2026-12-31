@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 from functools import lru_cache
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[1]
 @lru_cache(maxsize=1)
 def catalog():
  path=ROOT/'server-merges.json'

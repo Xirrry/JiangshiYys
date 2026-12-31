@@ -19,7 +19,7 @@ Windows 阴阳师桌面版角色启动工具，使用 Python、Vue 3 与 WebView
 
 使用前请阅读本页的[使用说明与免责声明](#使用说明与免责声明)。
 
-在 [Releases](https://github.com/Xirrry/JiangshiYys/releases) 下载 Windows x64 完整包，解压后运行「僵尸痒痒鼠.exe」。需要 WebView2 Runtime 和已安装的游戏客户端。使用说明内置于软件，也可阅读仓库中的 [用户使用手册](用户使用手册.md)。
+在 [Releases](https://github.com/Xirrry/JiangshiYys/releases) 下载 Windows x64 完整包，解压后运行「僵尸痒痒鼠.exe」。需要 WebView2 Runtime 和已安装的游戏客户端。使用说明内置于软件，也可阅读仓库中的 [用户使用手册](manual/用户使用手册.md)。
 
 v9.56 为测试版本。IP 代理和设备接口功能未经完整测试，不保证可行性、兼容性或稳定性。检测通过不代表所有游戏流量已代理，设备功能不保证形成独立硬件身份。
 
@@ -38,6 +38,14 @@ v9.56 为测试版本。IP 代理和设备接口功能未经完整测试，不�
 
 设备与代理入口默认隐藏：在「关于与作者」页 5 秒内点击版本号 7 次，可在本次运行中显示或隐藏。隐藏不改变已有启动配置。
 
+## 目录导航
+
+- `启动.bat` 和 `app.pyw` 启动桌面界面，`launcher.pyw` 保留原启动入口。
+- [src](src/) 存放启动器 Python 模块。为兼容日常助手的开发工具，`desktop_runtime.py` 和 `plugin_manager.py` 仍在根目录。
+- [frontend](frontend/) 存放 Vue 前端，[tests](tests/) 存放 Python 测试，[release_tools](release_tools/) 存放构建、发布及界面验证工具。
+- [manual](manual/) 存放用户手册、发行说明及组件文档。[docs](docs/) 是项目网站。
+- 本机的 `data/`、`plugins/`、`plugin_packages/`、`vendor/`、`test-results/` 和 `releases/` 分别用于运行数据、已安装插件、插件包、依赖、测试输出和发行文件。请勿将账号配置或本地缓存提交到仓库。
+
 ## 源码运行
 
 使用 Windows x64、Python 3.12、Node.js 与 npm：
@@ -53,7 +61,7 @@ python app.pyw
 
 ## 构建与第三方组件
 
-原生组件和发行包构建说明见 [BUILDING.md](BUILDING.md)。第三方许可见 [第三方组件说明](第三方组件说明.md) 及相应目录中的许可文件。
+原生组件和发行包构建说明见 [BUILDING.md](BUILDING.md)。第三方许可见 [第三方组件说明](manual/第三方组件说明.md) 及相应目录中的许可文件。
 
 仓库不包含用户账号缓存、代理认证信息、个人会话或测试日志。请不要上传自己的 data、sessions 或 tickets。
 

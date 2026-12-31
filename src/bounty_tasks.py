@@ -11,7 +11,7 @@ import bounty_transport
 import role_reader
 import window_layout
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 TZ = timezone(timedelta(hours=8))
 DLL = ROOT / "hardware/bounty-reader/bounty_agent.dll"
 with (ROOT / "servers.json").open(encoding="utf-8") as stream:

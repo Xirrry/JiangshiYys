@@ -2,7 +2,7 @@ import json,sys
 sys.stdin.reconfigure(encoding="utf-8")
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT))
+sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 from desktop_api import DesktopApi
 root=Path(sys.argv[1]).resolve()
 assert root.is_relative_to((ROOT/'test-results').resolve()) and root.name.startswith('blue-ui-')

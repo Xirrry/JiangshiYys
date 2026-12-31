@@ -41,6 +41,7 @@ release_tools/pending-github-release.json
 /release_tools/_screens/
 /release_tools/compiled-*/
 /launcher.before-*.pyw
+/local_archive/
 /启动-正式数据副本.bat
 /旧版启动.bat
 /稳定性优化清单.md
