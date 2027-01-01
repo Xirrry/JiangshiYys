@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "id": "daily_assistant",
+      "name": "日常助手",
+      "version": "0.5.0",
+      "description": "可选安装的图像识别与日常任务组件，独立运行，任务由你手动开始。",
+      "package": "daily_assistant-0.5.0-20261228-164430-920246.zip",
+      "sha256": "fd9289455aebca7d0342a74d3682a1ac7ae564706ce4550040f45ee66b1365be",
+      "size": 109643977
+    }
+  ]
+}

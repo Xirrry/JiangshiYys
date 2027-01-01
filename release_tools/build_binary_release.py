@@ -127,7 +127,7 @@ def main():
     for name in ['YysProxyCore.dll','WinDivert.dll','WinDivert64.sys']:copy(ROOT/'proxy-engine-experiment/bin'/name,engine/'bin'/name)
     copy(ROOT/'proxy-engine-experiment/ProxyBridge-LICENSE.txt',engine/'ProxyBridge-LICENSE.txt')
     copy(ROOT/'proxy-engine-experiment/windivert/LICENSE',package/'third-party/WinDivert-LICENSE.txt')
-    downloads=Path(r'C:/Users/Xir/.codex/visualizations/2026/11/08/01a1ba01-539c-7f42-ac5e-c5e2a6a7e013/release-prep/third-party')
+    downloads = Path(os.environ['YYS_THIRD_PARTY']) if 'YYS_THIRD_PARTY' in os.environ else Path(r'C:/Users/Xir/.codex/visualizations/2026/11/08/01a1ba01-539c-7f42-ac5e-c5e2a6a7e013/release-prep/third-party')
     for name in ['WebView2-LICENSE.txt','WebView2-NOTICE.txt','WinDivert-v2.2.2-source.zip']:copy(downloads/name,package/'third-party'/name)
     copy(ROOT/'frontend/node_modules/vue/LICENSE',package/'third-party/Vue-LICENSE.txt')
     for name in ['LICENSE.txt','LICENSE-RUNTIME.txt','NOTICE.txt']:
@@ -147,7 +147,10 @@ def main():
     test=ROOT/'release_tools/test_compiled_release.py'
     result=subprocess.run([str(smoke/'runtime/python.exe'),'-B','-c',test.read_text(encoding='utf-8')],cwd=smoke,capture_output=True,text=True,encoding='utf-8',errors='replace')
     (batch/'binary-smoke.txt').write_text(result.stdout+result.stderr,encoding='utf-8')
-    if result.returncode:raise RuntimeError('Compiled runtime self-test failed; inspect binary-smoke.txt')
+    if result.returncode:
+        print(result.stdout[-2000:], result.stderr[-2500:], flush=True)
+        raise RuntimeError('Compiled runtime self-test failed; inspect binary-smoke.txt')
+    print(result.stdout, flush=True)
     if subprocess.run([str(package/'僵尸痒痒鼠.exe'),'--check']).returncode:raise RuntimeError('EXE prerequisites failed')
     inventory={}
     for path in sorted(package.rglob('*')):

@@ -1,0 +1,70 @@
+name: Windows release draft
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows-draft.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-release-draft
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: >-
+      github.repository == 'Xirrry/JiangshiYys' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      (github.event_name == 'workflow_dispatch' || github.event.before == '470fb5c3a7869c884b40e23e2099737f21a3bf20')
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: '1'
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install frozen build dependencies
+        run: python -m pip install --target release_tools/build_deps Nuitka==4.3.5 ordered-set==4.1.0 zstandard==0.25.0
+      - name: Install desktop dependencies
+        run: python -m pip install --target vendor --no-deps -r requirements.txt bottle==0.13.4 cffi==2.1.1 clr_loader==0.3.1 pycparser==3.12 typing_extensions==4.16.0
+      - run: '"YYS_THIRD_PARTY=$env:RUNNER_TEMP/notices" >> $env:GITHUB_ENV'
+      - name: Recover only the three pinned third-party redistribution files
+        shell: python
+        run: |
+          import hashlib, io, os, urllib.request, zipfile
+          from pathlib import Path
+          name = 'JiangshiYys-9.61-experimental-win-x64'
+          url = f'https://github.com/Xirrry/JiangshiYys/releases/download/v9.61-experimental/{name}.zip'
+          with urllib.request.urlopen(url, timeout=90) as response:
+              data = response.read(35_000_000)
+          if hashlib.sha256(data).hexdigest() != '3d93868b0d30c202eee4121e12ff7de433d681361d0fd4ce68a8c5a3f50ef3e5':
+              raise RuntimeError('Redistribution source archive digest mismatch')
+          folder = Path(os.environ['YYS_THIRD_PARTY'])
+          folder.mkdir()
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              for file in ['WebView2-LICENSE.txt','WebView2-NOTICE.txt','WinDivert-v2.2.2-source.zip']:
+                  (folder/file).write_bytes(z.read(name + '/third-party/' + file))
+      - run: npm --prefix frontend ci --no-audit --no-fund
+      - run: npm --prefix frontend run build
+      - run: python -B tests/test_stability.py
+      - run: node frontend/src/test_launch_queue.mjs
+      - name: Compile the current checkout
+        run: python -B release_tools/compile_core.py
+      - name: Build the portable ZIP and run the isolated smoke tests
+        run: python -B release_tools/build_binary_release.py
+      - name: Verify ZIP contents and upload only to an unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B release_tools/verify_draft.py --draft

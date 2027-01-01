@@ -31,7 +31,8 @@ release_tools/pending-github-release.json
 /.desktop-runtime/
 /.vite/
 /plugins/
-/plugin_packages/
+/plugin_packages/*
+!/plugin_packages/catalog.json
 /experiments/
 /proxy-engine-experiment/*probe*
 /proxy-engine-experiment/*.json
