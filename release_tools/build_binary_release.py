@@ -32,6 +32,42 @@ def files(base):
 def bytecode(source,name):
     return importlib._bootstrap_external._code_to_timestamp_pyc(compile(source,name,'exec',dont_inherit=True),mtime=0,source_size=0)
 
+def find_vcvars():
+    """Select a Windows C++ toolchain without relying on a particular drive or edition."""
+    tool = Path(os.environ['ProgramFiles(x86)']) / 'Microsoft Visual Studio/Installer/vswhere.exe'
+    if not tool.is_file():
+        raise RuntimeError('Visual Studio Installer / vswhere.exe not found')
+    location = subprocess.check_output([
+        str(tool), '-latest', '-products', '*', '-requires',
+        'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath', '-utf8'
+    ], encoding='utf-8-sig').strip()
+    script = Path(location) / 'VC/Auxiliary/Build/vcvarsall.bat'
+    if not location or not script.is_absolute() or not script.is_file():
+        raise RuntimeError('Install the Visual Studio x64 C++ tools and Windows SDK')
+    return script
+
+
+def compile_native(batch, package):
+    vcvars = find_vcvars()
+    # Compile the Windows GUI executable which invokes the native core, not a .py file.
+    native=batch/'native-build';native.mkdir()
+    c=(ROOT/'release_tools/native-source/launcher_bootstrap.c').read_text(encoding='utf-8')
+    c=c.replace('app.pyw','yys_core.pyd')
+    c=c.replace('L"\\\"%s\\\" -B \\\"%s\\\"",python,script', 'L"\\\"%s\\\" -B -c \\\"import yys_core; yys_core.main()\\\"",python')
+    assert ' -B -c ' in c
+    (native/'launcher_bootstrap.c').write_text(c,encoding='utf-8')
+    for name in ['app.rc','app.ico','update_helper.c']:copy(ROOT/'release_tools/native-source'/name,native/name)
+    command='@echo off\nchcp 65001 >nul\ncall "'+str(vcvars)+'" x64 >nul\nif errorlevel 1 exit /b 1\ncd /d "%~dp0"\nrc /nologo /fo app.res app.rc\nif errorlevel 1 exit /b 1\ncl /nologo /utf-8 /O2 /W4 /MT /guard:cf launcher_bootstrap.c app.res /Fe"'+str(package/'僵尸痒痒鼠.exe')+'" /link user32.lib /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:EMBED /MANIFESTUAC:"level=\'asInvoker\' uiAccess=\'false\'"\nexit /b %errorlevel%\n'
+    (native/'build.cmd').write_text(command,encoding='utf-8',newline='\r\n')
+    r=subprocess.run(['cmd','/d','/c','build.cmd'],cwd=native,capture_output=True)
+    (batch/'native-build.log').write_bytes(r.stdout+r.stderr)
+    if r.returncode:raise RuntimeError('Native entry build failed')
+    helper_command='@echo off\nchcp 65001 >nul\ncall "'+str(vcvars)+'" x64 >nul\nif errorlevel 1 exit /b 1\ncd /d "%~dp0"\ncl /nologo /utf-8 /O2 /W4 /MT update_helper.c /Fe"'+str(package/'ApplyUpdate.exe')+'" /link shell32.lib user32.lib /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT\nexit /b %errorlevel%\n'
+    (native/'build-helper.cmd').write_text(helper_command,encoding='utf-8',newline='\r\n')
+    helper_result=subprocess.run(['cmd','/d','/c','build-helper.cmd'],cwd=native,capture_output=True)
+    (batch/'helper-build.log').write_bytes(helper_result.stdout+helper_result.stderr)
+    if helper_result.returncode:raise RuntimeError('Update helper build failed')
+
 def main():
     compiled=json.loads((ROOT/'release_tools/latest-compiled.json').read_text(encoding='utf-8'))
     batch=ROOT/'releases'/('v'+VERSION+'-binary-'+time.strftime('%Y%m%d-%H%M%S'));batch.mkdir(parents=True,exist_ok=False)
@@ -104,24 +140,7 @@ def main():
         sources=' '.join('"%~dp0src\\'+p.name+'"' for p in sorted((ROOT/'proxy-engine-experiment/src').glob('*.c')))
         rebuild='@echo off\ncl /nologo /utf-8 /O2 /D_CRT_SECURE_NO_WARNINGS /D_WINSOCK_DEPRECATED_NO_WARNINGS /DPROXYBRIDGE_EXPORTS /LD /I"%~dp0windivert\\include" '+sources+' /link /DYNAMICBASE /NXCOMPAT /LIBPATH:"%~dp0windivert\\x64" WinDivert.lib ws2_32.lib iphlpapi.lib advapi32.lib /OUT:"%~dp0YysProxyCore.dll"\n'
         archive.writestr('build-native.cmd',rebuild)
-    # Compile the Windows GUI executable which invokes the native core, not a .py file.
-    native=batch/'native-build';native.mkdir()
-    c=(ROOT/'release_tools/native-source/launcher_bootstrap.c').read_text(encoding='utf-8')
-    c=c.replace('app.pyw','yys_core.pyd')
-    c=c.replace('L"\\\"%s\\\" -B \\\"%s\\\"",python,script', 'L"\\\"%s\\\" -B -c \\\"import yys_core; yys_core.main()\\\"",python')
-    assert ' -B -c ' in c
-    (native/'launcher_bootstrap.c').write_text(c,encoding='utf-8')
-    for name in ['app.rc','app.ico','update_helper.c']:copy(ROOT/'release_tools/native-source'/name,native/name)
-    command='@echo off\nchcp 65001 >nul\ncall "D:\\App\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat" x64 >nul\nif errorlevel 1 exit /b 1\ncd /d "%~dp0"\nrc /nologo /fo app.res app.rc\nif errorlevel 1 exit /b 1\ncl /nologo /utf-8 /O2 /W4 /MT /guard:cf launcher_bootstrap.c app.res /Fe"'+str(package/'僵尸痒痒鼠.exe')+'" /link user32.lib /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:EMBED /MANIFESTUAC:"level=\'asInvoker\' uiAccess=\'false\'"\nexit /b %errorlevel%\n'
-    (native/'build.cmd').write_text(command,encoding='utf-8',newline='\r\n')
-    r=subprocess.run(['cmd','/c',str(native/'build.cmd')],cwd=native,capture_output=True)
-    (batch/'native-build.log').write_bytes(r.stdout+r.stderr)
-    if r.returncode:raise RuntimeError('Native entry build failed')
-    helper_command='@echo off\nchcp 65001 >nul\ncall "D:\\App\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat" x64 >nul\nif errorlevel 1 exit /b 1\ncd /d "%~dp0"\ncl /nologo /utf-8 /O2 /W4 /MT update_helper.c /Fe"'+str(package/'ApplyUpdate.exe')+'" /link shell32.lib user32.lib /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT\nexit /b %errorlevel%\n'
-    (native/'build-helper.cmd').write_text(helper_command,encoding='utf-8',newline='\r\n')
-    helper_result=subprocess.run(['cmd','/c',str(native/'build-helper.cmd')],cwd=native,capture_output=True)
-    (batch/'helper-build.log').write_bytes(helper_result.stdout+helper_result.stderr)
-    if helper_result.returncode:raise RuntimeError('Update helper build failed')
+    compile_native(batch, package)
 
     # Test an exact copy; distributable directory must remain pristine.
     smoke=batch/'smoke-test/app';shutil.copytree(package,smoke)

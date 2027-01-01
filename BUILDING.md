@@ -35,3 +35,15 @@ GitHub Release 附件上传且校验后，执行 `python release_tools/update_fe
 ## 可选界面回归测试
 
 在项目根目录执行 `npm install --prefix release_tools --no-save --package-lock=false @playwright/test`，或通过 `NODE_PATH` 指向已安装该依赖的 node_modules 目录。构建 frontend 后，使用已安装的 Edge 或设置 TEST_BROWSER=chrome，再运行 `node release_tools/test_plan_inline.cjs`。自动检查不会启动真实游戏或生成发行包。
+
+## Windows 云端编译检查
+
+在 GitHub 的 Actions 中选择「Windows native compile」，点击「Run workflow」可检查指定分支。推送到 main 时，只有该工作流、编译脚本或原生入口源码变更才会自动触发完整编译。普通提交继续运行 Windows checks。
+
+使用 Windows x64、Python 3.12、Visual Studio C++ x64 工具和 Windows SDK。编译器依赖版本见 [.github/workflows/windows-compile.yml](.github/workflows/windows-compile.yml)。在装好这些依赖的独立 Python 环境中可执行：
+
+```powershell
+python -B release_tools/check_windows_compile.py
+```
+
+检查在临时目录编译启动入口、更新助手和 Nuitka 核心，验证 x64 文件格式，并在隔离进程加载编译后的核心执行窗口布局测试。不会启动游戏、调用打包程序、上传编译产物、写入正式编译索引或创建 Release。运行器结束后云端临时文件随环境回收。本机运行时临时目录保留用于排错。

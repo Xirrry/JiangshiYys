@@ -87,8 +87,7 @@ def main():
         raise
 '''
 
-def main():
-    stage=ROOT/'release_tools'/('compiled-'+time.strftime('%Y%m%d-%H%M%S'))
+def prepare_sources(stage):
     package=stage/'yys_core';package.mkdir(parents=True,exist_ok=False)
     for file in FILES:
         src=(ROOT/file).read_text(encoding='utf-8');name=Path(file).stem
@@ -122,12 +121,22 @@ def main():
         (package/(name+'.py')).write_text(code,encoding='utf-8')
     (package/'__init__.py').write_text(ENTRY,encoding='utf-8')
     (package/'module_properties.py').write_text(PROPERTIES,encoding='utf-8')
+    return package
+
+
+def compile_core(stage, *, isolated=False):
+    package = prepare_sources(stage)
     output=stage/'out';output.mkdir()
     arguments=[sys.executable,'-m','nuitka','--mode=module','--include-package=yys_core','--nofollow-imports',
                '--msvc=latest','--jobs=4','--lto=no','--no-pyi-file','--assume-yes-for-downloads',
                '--output-dir='+str(output),'--report='+str(stage/'compilation-report.xml'),str(package)]
-    env=os.environ.copy();env['PYTHONPATH']=str(ROOT/'release_tools/build_deps')
-    env['NUITKA_CACHE_DIR']=str(ROOT/'release_tools/compiler-cache')
+    env = os.environ.copy()
+    if isolated:
+        env.pop('PYTHONPATH', None)
+        env['NUITKA_CACHE_DIR'] = str(stage / 'cache')
+    else:
+        env['PYTHONPATH'] = str(ROOT / 'release_tools/build_deps')
+        env['NUITKA_CACHE_DIR'] = str(ROOT / 'release_tools/compiler-cache')
     (stage/'build-info.json').write_text(json.dumps({'sources':FILES,'command':arguments},indent=2),encoding='utf-8')
     print('Build staging: '+str(stage),flush=True)
     process=subprocess.run(arguments,cwd=stage,env=env)
@@ -135,6 +144,12 @@ def main():
     binaries=list(output.glob('yys_core*.pyd'))
     if len(binaries)!=1:raise RuntimeError('Expected one compiled core')
     result={'stage':str(stage),'binary':str(binaries[0]),'modules':len(FILES)+2}
+    return result
+
+
+def main():
+    stage=ROOT/'release_tools'/('compiled-'+time.strftime('%Y%m%d-%H%M%S'))
+    result = compile_core(stage)
     (ROOT/'release_tools/latest-compiled.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
     print(json.dumps(result),flush=True)
 
